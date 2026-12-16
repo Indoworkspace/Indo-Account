@@ -33,7 +33,7 @@ from .repository import (
     PayloadTooLargeError,
     RequestRateLimitError,
 )
-from .security import challenge_digest, new_otp_code, new_verification_token, otp_digest, token_digest
+from .security import challenge_digest, new_otp_code, new_verification_token, otp_digest, token_digest, pkce_challenge
 
 
 def build_repository() -> DynamoAccountRepository:
@@ -296,6 +296,26 @@ class AppPreferencesUpdate(BaseModel):
     preferences: dict[str, Any] = Field(default_factory=dict)
 
 
+class OAuthAuthorize(BaseModel):
+    client_id: str = Field(min_length=2, max_length=64)
+    redirect_uri: str = Field(min_length=8, max_length=500)
+    scope: str = Field(default="profile", max_length=120)
+    code_challenge: str = Field(min_length=43, max_length=128)
+
+
+class OAuthTokenRequest(BaseModel):
+    grant_type: str = Field(default="authorization_code", max_length=40)
+    client_id: str = Field(min_length=2, max_length=64)
+    code: str = Field(default="", max_length=200)
+    code_verifier: str = Field(default="", max_length=128)
+    redirect_uri: str = Field(default="", max_length=500)
+    refresh_token: str = Field(default="", max_length=200)
+
+
+class OAuthRevoke(BaseModel):
+    token: str = Field(min_length=8, max_length=200)
+
+
 class SyncRecord(BaseModel):
     id: str = Field(min_length=1, max_length=128)
     updated_at: str = Field(min_length=1, max_length=40)
@@ -521,10 +541,6 @@ async def payload_too_large_handler(_request, error: PayloadTooLargeError):
 async def app_paused_handler(_request, error: AppPausedError):
     return JSONResponse(status_code=403, content={"detail": str(error)})
 
-
-def pkce_challenge(verifier: str) -> str:
-    digest = hashlib.sha256(verifier.encode()).digest()
-    return base64.urlsafe_b64encode(digest).decode().rstrip("=")
 
 
 def app_session(authorization: Annotated[str | None, Header()] = None) -> tuple[str, str, str]:
@@ -1224,6 +1240,109 @@ def identity_block(state: dict[str, Any]) -> dict[str, Any]:
         "nickname": state.get("nickname"),
         "language": state.get("language"),
     }
+
+
+def oauth_scope_list(raw: str, allowed: list[str]) -> list[str]:
+    wanted = [part for part in raw.replace(",", " ").split() if part]
+    if not wanted:
+        wanted = ["profile"]
+    for scope in wanted:
+        if scope not in allowed:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"This app cannot ask for {scope}.")
+    return wanted
+
+
+@app.post("/api/v1/oauth/authorize")
+def oauth_authorize(
+    payload: OAuthAuthorize,
+    request: Request,
+    user_id: Annotated[str, Depends(current_user)],
+) -> dict[str, Any]:
+    """Called by the panel once the person has seen what the app is asking for."""
+    client = repository.get_oauth_client(payload.client_id)
+    if payload.redirect_uri not in (client.get("redirect_uris") or []):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "That address is not registered for this app.")
+    scope = oauth_scope_list(payload.scope, list(client.get("scopes") or []))
+    code = repository.issue_oauth_code(
+        client_id=payload.client_id,
+        user_id=user_id,
+        redirect_uri=payload.redirect_uri,
+        scope=scope,
+        code_challenge=payload.code_challenge,
+    )
+    separator = "&" if "?" in payload.redirect_uri else "?"
+    return {
+        "code": code,
+        "redirect_to": f"{payload.redirect_uri}{separator}code={code}",
+        "scope": " ".join(scope),
+        "app": client.get("name"),
+    }
+
+
+@app.post("/api/v1/oauth/token")
+def oauth_token(payload: OAuthTokenRequest, request: Request) -> dict[str, Any]:
+    repository.enforce_public_request_limits(
+        "oauth_token",
+        payload.client_id,
+        request_client_ip(request),
+        now=int(time.time()),
+        window_seconds=settings.otp_rate_window_seconds,
+        subject_limit=settings.otp_target_window_limit * 4,
+        ip_limit=settings.otp_ip_window_limit * 2,
+    )
+    try:
+        if payload.grant_type == "refresh_token":
+            return repository.refresh_oauth_token(payload.refresh_token, payload.client_id)
+        if payload.grant_type != "authorization_code":
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "Only authorization_code and refresh_token are supported.",
+            )
+        record = repository.consume_oauth_code(
+            payload.code, payload.client_id, payload.redirect_uri, payload.code_verifier
+        )
+    except AuthenticationError as error:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    return repository.issue_oauth_token(
+        user_id=str(record["user_id"]),
+        client_id=payload.client_id,
+        scope=list(record.get("scope") or []),
+    )
+
+
+@app.get("/api/v1/oauth/me")
+def oauth_me(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
+    token = bearer_token(authorization)
+    try:
+        record = repository.oauth_access(token)
+    except AuthenticationError as error:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(error)) from error
+    scope = list(record.get("scope") or [])
+    state = repository.get_account_state(str(record["user_id"]))
+    answer: dict[str, Any] = {"client_id": record.get("client_id"), "scope": " ".join(scope)}
+    if "profile" in scope:
+        answer["profile"] = {
+            "user_id": state.get("user_id"),
+            "full_name": state.get("full_name"),
+            "nickname": state.get("nickname"),
+            "language": state.get("language"),
+        }
+    if "email" in scope:
+        answer["email"] = state.get("eyemail_id")
+    if "apps" in scope:
+        answer["apps"] = [
+            {"key": key, "connected": bool(box.get("connected"))}
+            for key, box in (state.get("apps") or {}).items()
+        ]
+    return answer
+
+
+@app.post("/api/v1/oauth/revoke")
+def oauth_revoke(payload: OAuthRevoke) -> dict[str, str]:
+    # Holding the token is the credential: an app revoking its own access must not need a second
+    # sign-in just to say goodbye.
+    repository.revoke_oauth(payload.token)
+    return {"status": "revoked"}
 
 
 @app.post("/api/v1/app/session", status_code=201)
