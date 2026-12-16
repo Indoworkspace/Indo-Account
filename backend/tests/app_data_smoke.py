@@ -692,7 +692,7 @@ def main() -> int:
         check("revoking really removes the token", True)
 
     print("one rules file per app")
-    from app.apps import policy as app_policy
+    from app.switchboard import policy as app_policy
     check("every app has its own policy file",
           set(app_policy.POLICIES) == {"SANKALPA", "EYESEARCH", "EYEBROWSE", "EYEMAIL"},
           str(sorted(app_policy.POLICIES)))
@@ -711,6 +711,13 @@ def main() -> int:
     except KeyError:
         check("an unknown app is refused, not guessed", True)
     check("the developer view lists every app", len(app_policy.summary()) == 4)
+
+    from app import developer
+    check("the developer side sees the same catalogue", len(developer.catalogue()) == 4)
+    check("a client may only ask for what its file allows", developer.allowed_scopes("eyebrowse") == ("profile", "email"))
+    check("an unknown client gets no scopes at all", developer.allowed_scopes("who-is-this") == ())
+    check("a plain http redirect is a problem", developer.check_registration(["http://x.example/cb"], ["profile"]) != [])
+    check("a good registration has no problems", developer.check_registration(["https://x.example/cb"], ["profile"]) == [])
 
     print("cascade")
     repo.delete_account(user_id)

@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from mangum import Mangum
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from .apps import policy as app_policy
+from .switchboard import policy as app_policy
 from .config import settings
 from .emailer import EmailConfigurationError, EmailDeliveryError, EyemailSender
 from .repository import (
