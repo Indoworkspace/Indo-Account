@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 from mangum import Mangum
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from .apps import policy as app_policy
 from .config import settings
 from .emailer import EmailConfigurationError, EmailDeliveryError, EyemailSender
 from .repository import (
@@ -1242,13 +1243,23 @@ def identity_block(state: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def oauth_scope_list(raw: str, allowed: list[str]) -> list[str]:
+def oauth_scope_list(raw: str, allowed: list[str], client_id: str) -> list[str]:
     wanted = [part for part in raw.replace(",", " ").split() if part]
     if not wanted:
         wanted = ["profile"]
     for scope in wanted:
         if scope not in allowed:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, f"This app cannot ask for {scope}.")
+    try:
+        declared = app_policy.scopes_for(client_id.upper())
+    except KeyError:
+        declared = ()
+    for scope in wanted:
+        if scope not in declared:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                f"{client_id} is not allowed {scope} by its own rules.",
+            )
     return wanted
 
 
@@ -1262,7 +1273,7 @@ def oauth_authorize(
     client = repository.get_oauth_client(payload.client_id)
     if payload.redirect_uri not in (client.get("redirect_uris") or []):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "That address is not registered for this app.")
-    scope = oauth_scope_list(payload.scope, list(client.get("scopes") or []))
+    scope = oauth_scope_list(payload.scope, list(client.get("scopes") or []), payload.client_id)
     code = repository.issue_oauth_code(
         client_id=payload.client_id,
         user_id=user_id,
@@ -1434,9 +1445,19 @@ SYNC_MAX_RECORD_BYTES = 64 * 1024
 SYNC_MAX_REQUEST_BYTES = 1024 * 1024
 
 
-def sync_kind(kind: str) -> str:
+def sync_kind(kind: str, app: str = "") -> str:
     if kind not in repository.SYNC_TYPES:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown sync type.")
+    if app:
+        try:
+            allowed = app_policy.allows_sync_type(app, kind)
+        except KeyError:
+            allowed = False
+        if not allowed:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                f"{app} does not keep {kind} in the account.",
+            )
     return kind
 
 
@@ -1491,7 +1512,7 @@ def app_sync_pull(
 ) -> dict[str, Any]:
     user_id, app, _session_id = session
     enforce_app_rate_limit(request, user_id, app, write=False)
-    kind = sync_kind(kind)
+    kind = sync_kind(kind, app)
     sync_enabled_or_refuse(user_id, app, kind)
     records, cursor, has_more = repository.sync_changes(user_id, app, kind, since=since, limit=limit)
     return {"type": kind, "records": records, "cursor": cursor, "has_more": has_more}
@@ -1506,7 +1527,7 @@ def app_sync_push(
 ) -> dict[str, Any]:
     user_id, app, _session_id = session
     enforce_app_rate_limit(request, user_id, app, write=True)
-    kind = sync_kind(kind)
+    kind = sync_kind(kind, app)
     sync_enabled_or_refuse(user_id, app, kind)
     if len(payload.records) > SYNC_MAX_RECORDS:
         raise HTTPException(
@@ -1547,7 +1568,7 @@ def app_sync_delete(
 ) -> dict[str, Any]:
     user_id, app, _session_id = session
     enforce_app_rate_limit(request, user_id, app, write=True)
-    kind = sync_kind(kind)
+    kind = sync_kind(kind, app)
     removed = repository.sync_delete_type(user_id, app, kind)
     return {"type": kind, "deleted": removed}
 

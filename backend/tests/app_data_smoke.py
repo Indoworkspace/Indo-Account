@@ -691,6 +691,27 @@ def main() -> int:
     except Exception:
         check("revoking really removes the token", True)
 
+    print("one rules file per app")
+    from app.apps import policy as app_policy
+    check("every app has its own policy file",
+          set(app_policy.POLICIES) == {"SANKALPA", "EYESEARCH", "EYEBROWSE", "EYEMAIL"},
+          str(sorted(app_policy.POLICIES)))
+    check("the browser may sync bookmarks", app_policy.allows_sync_type("EYEBROWSE", "bookmarks") is True)
+    check("the search engine may not sync bookmarks",
+          app_policy.allows_sync_type("EYESEARCH", "bookmarks") is False)
+    check("the browser may ask for email", app_policy.allows_scope("EYEBROWSE", "email") is True)
+    check("the search engine may not ask for email", app_policy.allows_scope("EYESEARCH", "email") is False)
+    check("a route outside the app's list is refused",
+          app_policy.allows_route("EYESEARCH", "/api/v1/app/sync/bookmarks") is False)
+    check("a wildcard route covers its children",
+          app_policy.allows_route("EYEBROWSE", "/api/v1/app/sync/logins") is True)
+    try:
+        app_policy.policy_for("NOT_AN_APP")
+        check("an unknown app is refused, not guessed", False, "returned a policy")
+    except KeyError:
+        check("an unknown app is refused, not guessed", True)
+    check("the developer view lists every app", len(app_policy.summary()) == 4)
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]
