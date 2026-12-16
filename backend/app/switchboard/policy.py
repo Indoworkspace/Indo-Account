@@ -1,7 +1,8 @@
-"""Read the per-app policy files and answer questions about them.
+"""The main switchboard: one rules file per app, and the only interpreter of them.
 
-The rules live in one file per app; this module is the only place that interprets them. Nothing
-here knows what a particular app is - it asks the file.
+Every app - ours today, anyone else's later - declares what it may ask for in its own file. This
+module is the only place that reads those files, so the rules cannot drift apart: one file decides
+one app, and a broken file cannot reach into another app's behaviour.
 """
 from __future__ import annotations
 
@@ -11,6 +12,9 @@ from typing import Any
 
 from . import __name__ as PACKAGE_NAME
 from . import __path__ as PACKAGE_PATH
+
+# Every scope an app may ever ask a person for. A file may narrow this; nothing may widen it.
+OAUTH_SCOPES = ("profile", "email", "apps")
 
 
 def _load() -> dict[str, dict[str, Any]]:
