@@ -27,14 +27,19 @@ backend/      the API. One Lambda, one deploy.
 docs/         the contracts other teams build against
 ```
 
-## The redirects at the root
+## The two files at the root
 
-GitHub Pages serves the repository root, and the pages live in `frontend/`. The small folders at the
-root - `login/`, `signup/`, `forgot/`, `management/` - exist only so a link can be short and
-shareable. Each one is a five-line page that forwards into `frontend/`, carrying the query string
-and hash through.
+GitHub Pages serves the repository root, and the pages live in `frontend/`. Rather than a folder per
+page, there are two files:
 
-They stop being necessary the day Pages is switched to `GitHub Actions` with
+- `index.html` - forwards `/Indo-Account/` to `frontend/`.
+- `404.html` - Pages serves this for any path that is not a real file, so `/login/`, `/signup/`,
+  `/forgot/` and `/management/...` are forwarded into `frontend/` with the query string and hash
+  kept.
+
+That means the root holds no page folders at all, and a short link still works.
+
+Both stop being necessary the day Pages is switched to `GitHub Actions` with
 `.github/workflows/pages.yml`, which publishes `frontend/` directly.
 
 ## Checks
