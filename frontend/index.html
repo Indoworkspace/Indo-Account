@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="assets/branding/indo-mark-180.png">
 </head>
 <body>
-  <noscript><p>JavaScript is required to open Indo Account. <a href="./Sign%20in/index.html">Continue to sign in</a>.</p></noscript>
+  <noscript><p>JavaScript is required to open Indo Account. <a href="./login/index.html">Continue to sign in</a>.</p></noscript>
   <script>
     (()=>{
       const sessionKey='indo_active_session',databaseKey='indo_unified_app_table';
@@ -22,7 +22,7 @@
       }catch{
         localStorage.removeItem(sessionKey);
       }
-      location.replace(signedIn?'./management/index.html':'./Sign%20in/index.html');
+      location.replace(signedIn?'./management/index.html':'./login/index.html');
     })();
   </script>
 </body>
