@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
-from .security import hash_password, new_session_token, new_verification_token, token_digest, verify_password
+from .security import hash_password, new_session_token, new_verification_token, token_digest, verify_password, pkce_challenge
 
 
 logger = logging.getLogger(__name__)
@@ -2439,6 +2439,161 @@ class DynamoAccountRepository:
             }
         )
         return removed
+
+    # ------------------------------------------------------------- oauth-lite
+    #
+    # "Sign in with Indo Account" for someone else's app. Three moving parts and nothing more:
+    # a client the owner registered by hand, a short-lived code the panel hands back after the
+    # person agrees, and a pair of tokens the app trades that code for. No password ever crosses
+    # this boundary, and no scope is granted that the client did not ask for.
+
+    OAUTH_SCOPES = ("profile", "email", "apps")
+
+    def _oauth_client_key(self, client_id: str) -> dict[str, str]:
+        return {"PK": f"OAUTHCLIENT#{client_id}", "SK": "CLIENT"}
+
+    def register_oauth_client(self, client_id: str, name: str, redirect_uris: list[str],
+                              scopes: list[str]) -> dict[str, Any]:
+        unknown = [scope for scope in scopes if scope not in self.OAUTH_SCOPES]
+        if unknown:
+            raise ValueError(f"Unknown scope(s): {', '.join(unknown)}")
+        for uri in redirect_uris:
+            if not uri.startswith("https://") and not uri.startswith("http://localhost"):
+                raise ValueError(f"Redirect URI must be https (or http://localhost): {uri}")
+        record = {
+            **self._oauth_client_key(client_id),
+            "entity_type": "OAUTH_CLIENT",
+            "client_id": client_id,
+            "name": name,
+            "redirect_uris": list(redirect_uris),
+            "scopes": list(scopes),
+            "created_at": utc_now(),
+        }
+        self.table.put_item(Item=record)
+        return record
+
+    def get_oauth_client(self, client_id: str) -> dict[str, Any]:
+        item = self.table.get_item(Key=self._oauth_client_key(client_id), ConsistentRead=True).get("Item")
+        if not item:
+            raise NotFoundError("Unknown app.")
+        return item
+
+    def issue_oauth_code(self, *, client_id: str, user_id: str, redirect_uri: str, scope: list[str],
+                         code_challenge: str, seconds: int = 120) -> str:
+        code = new_session_token()
+        now = int(time.time())
+        self.table.put_item(
+            Item={
+                "PK": f"OAUTHCODE#{token_digest(code)}",
+                "SK": "CODE",
+                "entity_type": "OAUTH_CODE",
+                "client_id": client_id,
+                "user_id": user_id,
+                "redirect_uri": redirect_uri,
+                "scope": list(scope),
+                "code_challenge": code_challenge,
+                "created_at": utc_now(),
+                "ttl": now + seconds,
+            }
+        )
+        return code
+
+    def consume_oauth_code(self, code: str, client_id: str, redirect_uri: str,
+                           code_verifier: str = "") -> dict[str, Any]:
+        key = {"PK": f"OAUTHCODE#{token_digest(code)}", "SK": "CODE"}
+        item = self.table.get_item(Key=key, ConsistentRead=True).get("Item")
+        if not item or int(item.get("ttl", 0)) <= int(time.time()):
+            raise AuthenticationError("This sign-in link is no longer valid. Start again.")
+        if item.get("client_id") != client_id or item.get("redirect_uri") != redirect_uri:
+            raise AuthenticationError("This sign-in request could not be verified.")
+        expected = str(item.get("code_challenge") or "")
+        if not hmac.compare_digest(expected, pkce_challenge(code_verifier)):
+            raise AuthenticationError("This sign-in request could not be verified.")
+        # Only a good exchange burns the code, so a mistyped verifier does not lock the person out
+        # of a link they are halfway through. A wrong verifier is still useless without the code.
+        self.table.delete_item(Key=key)
+        return item
+
+    def issue_oauth_token(self, *, user_id: str, client_id: str, scope: list[str],
+                          access_seconds: int = 3600, refresh_days: int = 30) -> dict[str, Any]:
+        access = new_session_token()
+        refresh = new_session_token()
+        now = int(time.time())
+        self.table.put_item(
+            Item={
+                "PK": f"OAUTHTOKEN#{token_digest(access)}",
+                "SK": "TOKEN",
+                "entity_type": "OAUTH_TOKEN",
+                "user_id": user_id,
+                "client_id": client_id,
+                "scope": list(scope),
+                "expires_at": now + access_seconds,
+                "refresh_digest": token_digest(refresh),
+                "created_at": utc_now(),
+                "ttl": now + refresh_days * 86_400,
+            }
+        )
+        self.table.put_item(
+            Item={
+                "PK": f"OAUTHREFRESH#{token_digest(refresh)}",
+                "SK": "TOKEN",
+                "entity_type": "OAUTH_REFRESH",
+                "user_id": user_id,
+                "client_id": client_id,
+                "scope": list(scope),
+                "access_digest": token_digest(access),
+                "created_at": utc_now(),
+                "ttl": now + refresh_days * 86_400,
+            }
+        )
+        return {
+            "access_token": access,
+            "refresh_token": refresh,
+            "expires_in": access_seconds,
+            "scope": " ".join(scope),
+        }
+
+    def oauth_access(self, token: str) -> dict[str, Any]:
+        item = self.table.get_item(
+            Key={"PK": f"OAUTHTOKEN#{token_digest(token)}", "SK": "TOKEN"}, ConsistentRead=True
+        ).get("Item")
+        if not item:
+            raise AuthenticationError("This app is not signed in.")
+        if int(item.get("expires_at", 0)) <= int(time.time()):
+            raise AuthenticationError("This app's access has expired.")
+        return item
+
+    def refresh_oauth_token(self, refresh_token: str, client_id: str) -> dict[str, Any]:
+        key = {"PK": f"OAUTHREFRESH#{token_digest(refresh_token)}", "SK": "TOKEN"}
+        item = self.table.get_item(Key=key, ConsistentRead=True).get("Item")
+        if not item or item.get("client_id") != client_id:
+            raise AuthenticationError("This app is not signed in.")
+        if int(item.get("ttl", 0)) <= int(time.time()):
+            raise AuthenticationError("This sign-in has expired. Sign in again.")
+        self.table.delete_item(Key=key)
+        self.table.delete_item(
+            Key={"PK": f"OAUTHTOKEN#{item.get('access_digest')}", "SK": "TOKEN"}
+        )
+        return self.issue_oauth_token(
+            user_id=str(item["user_id"]), client_id=client_id, scope=list(item.get("scope") or [])
+        )
+
+    def revoke_oauth(self, token: str) -> None:
+        """Accept either an access or a refresh token and take both away."""
+        digest = token_digest(token)
+        access = self.table.get_item(Key={"PK": f"OAUTHTOKEN#{digest}", "SK": "TOKEN"},
+                                     ConsistentRead=True).get("Item")
+        if access:
+            self.table.delete_item(Key={"PK": f"OAUTHTOKEN#{digest}", "SK": "TOKEN"})
+            if access.get("refresh_digest"):
+                self.table.delete_item(Key={"PK": f"OAUTHREFRESH#{access['refresh_digest']}", "SK": "TOKEN"})
+            return
+        refresh = self.table.get_item(Key={"PK": f"OAUTHREFRESH#{digest}", "SK": "TOKEN"},
+                                      ConsistentRead=True).get("Item")
+        if refresh:
+            self.table.delete_item(Key={"PK": f"OAUTHREFRESH#{digest}", "SK": "TOKEN"})
+            if refresh.get("access_digest"):
+                self.table.delete_item(Key={"PK": f"OAUTHTOKEN#{refresh['access_digest']}", "SK": "TOKEN"})
 
     def get_app_box(self, user_id: str, app: str) -> dict[str, Any]:
         box = self._app_box(user_id, app)

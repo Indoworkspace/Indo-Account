@@ -58,3 +58,7 @@ def challenge_digest(purpose: str, subject: str, code: str, secret: str) -> str:
 def new_verification_token() -> str:
     return secrets.token_urlsafe(48)
 
+
+def pkce_challenge(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode()).digest()
+    return base64.urlsafe_b64encode(digest).decode().rstrip("=")

@@ -632,6 +632,65 @@ def main() -> int:
     check("an opaque payload is stored and returned unchanged",
           stored and stored[0]["payload"] == "ENCRYPTED-BLOB-==", str(stored))
 
+    print("sign in with indo account")
+    oauth_repo = api.repository
+    oauth_repo.register_oauth_client(
+        "eyebrowse-test", "Eyebrowse", ["https://eyebrowse.example/callback"], ["profile", "email"]
+    )
+    verifier = "a" * 50
+    code = oauth_repo.issue_oauth_code(
+        client_id="eyebrowse-test", user_id="usr_oauth", redirect_uri="https://eyebrowse.example/callback",
+        scope=["profile", "email"], code_challenge=api.pkce_challenge(verifier),
+    )
+    check("a code is issued", bool(code))
+
+    try:
+        oauth_repo.consume_oauth_code(code, "eyebrowse-test", "https://eyebrowse.example/callback", "b" * 50)
+        check("a wrong verifier is refused", False, "no error")
+    except Exception:
+        check("a wrong verifier is refused", True)
+
+    record = oauth_repo.consume_oauth_code(code, "eyebrowse-test", "https://eyebrowse.example/callback", verifier)
+    check("the right verifier gets the code", record["user_id"] == "usr_oauth")
+
+    try:
+        oauth_repo.consume_oauth_code(code, "eyebrowse-test", "https://eyebrowse.example/callback", verifier)
+        check("a code cannot be used twice", False, "no error")
+    except Exception:
+        check("a code cannot be used twice", True)
+
+    try:
+        oauth_repo.register_oauth_client("bad", "Bad", ["http://not-local.example/cb"], ["profile"])
+        check("a plain http redirect is refused", False, "accepted")
+    except ValueError:
+        check("a plain http redirect is refused", True)
+
+    try:
+        oauth_repo.register_oauth_client("bad2", "Bad", ["https://ok.example/cb"], ["admin"])
+        check("an unknown scope is refused", False, "accepted")
+    except ValueError:
+        check("an unknown scope is refused", True)
+
+    issued = oauth_repo.issue_oauth_token(user_id="usr_oauth", client_id="eyebrowse-test", scope=["profile"])
+    check("a token pair comes back", bool(issued["access_token"]) and bool(issued["refresh_token"]))
+    check("the access token is one hour", issued["expires_in"] == 3600)
+    check("the token record knows who it is for", oauth_repo.oauth_access(issued["access_token"])["user_id"] == "usr_oauth")
+
+    fresh = oauth_repo.refresh_oauth_token(issued["refresh_token"], "eyebrowse-test")
+    check("a refresh hands back a new access token", fresh["access_token"] != issued["access_token"])
+    try:
+        oauth_repo.oauth_access(issued["access_token"])
+        check("the old access token dies on refresh", False, "still valid")
+    except Exception:
+        check("the old access token dies on refresh", True)
+
+    oauth_repo.revoke_oauth(fresh["access_token"])
+    try:
+        oauth_repo.oauth_access(fresh["access_token"])
+        check("revoking really removes the token", False, "still valid")
+    except Exception:
+        check("revoking really removes the token", True)
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]
