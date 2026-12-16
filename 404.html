@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Indo Account</title>
+<meta name="robots" content="noindex">
+<script>
+// GitHub Pages serves this file for any path that is not a real file. The pages live in
+// frontend/, so a short link like /login/ lands here and is forwarded, with the query string
+// and hash kept. Nothing else lives at the repository root.
+(function () {
+  var path = location.pathname.replace(/^\/Indo-Account/, "").replace(/^\/+/, "");
+  var target = "frontend/" + (path || "index.html");
+  if (target.slice(-1) === "/") target += "index.html";
+  location.replace("/Indo-Account/" + target + location.search + location.hash);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=/Indo-Account/frontend/"></noscript>
+</head>
+<body style="font-family:system-ui,sans-serif;padding:2rem">
+<p>Taking you to <a href="/Indo-Account/frontend/">Indo Account</a>…</p>
+</body>
+</html>
