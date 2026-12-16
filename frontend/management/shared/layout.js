@@ -74,8 +74,8 @@ export function setup(active,content,prefix='../'){
   // valid session for one app box even though no browser-local profile exists yet,
   // so never bounce to sign-in when the page was opened that way.
   const appScoped=sessionStorage.getItem('indo_app_panel')==='1';
-  if(!signedIn&&!appScoped){location.replace(`${prefix}../Sign%20in/index.html`);return}
-  const signInPage=`${prefix}../Sign%20in/index.html`;
+  if(!signedIn&&!appScoped){location.replace(`${prefix}../login/index.html`);return}
+  const signInPage=`${prefix}../login/index.html`;
   // An app-scoped panel must never run the browser validation: it would call
   // /api/v1/me with an app token, get 401 by design, and bounce to sign-in.
   if(!appScoped){
@@ -177,7 +177,7 @@ export function setup(active,content,prefix='../'){
     }
   `;
   document.head.append(responsiveStyle);
-  $('#signout').onclick=async()=>{const button=$('#signout');button.disabled=true;try{await Store.signout()}finally{location.replace(`${prefix}../Sign%20in/index.html`)}};
+  $('#signout').onclick=async()=>{const button=$('#signout');button.disabled=true;try{await Store.signout()}finally{location.replace(`${prefix}../login/index.html`)}};
   const menu=$('#management-menu'),toggle=$('#menu-toggle'),scrim=$('#menu-scrim');
   const closeMenu=(returnFocus=false)=>{menu.classList.remove('open');scrim.classList.remove('show');document.body.classList.remove('menu-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open menu');if(returnFocus)toggle.focus()};
   toggle.onclick=()=>{const open=!menu.classList.contains('open');menu.classList.toggle('open',open);scrim.classList.toggle('show',open);document.body.classList.toggle('menu-open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close menu':'Open menu')};
