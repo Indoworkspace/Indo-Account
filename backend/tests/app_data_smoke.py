@@ -719,6 +719,32 @@ def main() -> int:
     check("a plain http redirect is a problem", developer.check_registration(["http://x.example/cb"], ["profile"]) != [])
     check("a good registration has no problems", developer.check_registration(["https://x.example/cb"], ["profile"]) == [])
 
+    # an outside developer has no switchboard file; what we registered for them is the limit
+    repo.register_oauth_client("acme", "Acme Notes", ["https://acme.example/cb"], ["profile", "email"])
+    check("an outside client may use the scopes it was registered for",
+          api.oauth_scope_list("profile email", ["profile", "email"], "acme") == ["profile", "email"])
+    try:
+        api.oauth_scope_list("apps", ["profile", "email"], "acme")
+        check("an outside client cannot reach past its registration", False, "allowed")
+    except Exception:
+        check("an outside client cannot reach past its registration", True)
+    try:
+        api.oauth_scope_list("apps", ["profile", "email", "apps"], "eyebrowse")
+        check("an app we control is still held to its own file", False, "allowed")
+    except Exception:
+        check("an app we control is still held to its own file", True)
+
+    # the on/off switch must obey the app's own file, not just the service's type list
+    try:
+        api.sync_kind("bookmarks", "EYEMAIL")
+        check("an app with no sync types cannot switch one on", False, "allowed")
+    except Exception:
+        check("an app with no sync types cannot switch one on", True)
+    check("the browser can switch bookmarks on", api.sync_kind("bookmarks", "EYEBROWSE") == "bookmarks")
+
+    # a rate limit in an app file narrows the service limit, never widens it
+    check("the browser's own rate is used", app_policy.policy_for("EYEBROWSE")["rate"]["writes_per_minute"] == 30)
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]

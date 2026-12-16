@@ -558,13 +558,22 @@ def app_session(authorization: Annotated[str | None, Header()] = None) -> tuple[
 
 
 def enforce_app_rate_limit(request: Request, user_id: str, app: str, *, write: bool) -> None:
+    limit = settings.app_write_limit if write else settings.app_request_limit
+    # An app may ask for less than the service allows, never for more.
+    try:
+        declared = app_policy.policy_for(app)["rate"]
+        narrowed = int(declared.get("writes_per_minute" if write else "reads_per_minute") or 0)
+        if narrowed > 0:
+            limit = min(limit, narrowed)
+    except (KeyError, TypeError, ValueError):
+        pass
     repository.enforce_public_request_limits(
         "app_write" if write else "app_read",
         f"{app}:{user_id}",
         request_client_ip(request),
         now=int(time.time()),
         window_seconds=settings.app_request_window_seconds,
-        subject_limit=settings.app_write_limit if write else settings.app_request_limit,
+        subject_limit=limit,
         ip_limit=max(settings.app_request_limit * 3, 120),
     )
 
@@ -1250,16 +1259,19 @@ def oauth_scope_list(raw: str, allowed: list[str], client_id: str) -> list[str]:
     for scope in wanted:
         if scope not in allowed:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, f"This app cannot ask for {scope}.")
+    # An app we control has a switchboard file, and its file wins. An outside developer has none -
+    # for those, what we registered for them is the limit, which `allowed` already checked above.
     try:
         declared = app_policy.scopes_for(client_id.upper())
     except KeyError:
-        declared = ()
-    for scope in wanted:
-        if scope not in declared:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                f"{client_id} is not allowed {scope} by its own rules.",
-            )
+        declared = None
+    if declared is not None:
+        for scope in wanted:
+            if scope not in declared:
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    f"{client_id} is not allowed {scope} by its own rules.",
+                )
     return wanted
 
 
@@ -1499,7 +1511,7 @@ def app_sync_toggle(
 ) -> dict[str, Any]:
     user_id, app, _session_id = session
     enforce_app_rate_limit(request, user_id, app, write=True)
-    return repository.set_sync_type(user_id, app, sync_kind(kind), payload.enabled)
+    return repository.set_sync_type(user_id, app, sync_kind(kind, app), payload.enabled)
 
 
 @app.get("/api/v1/app/sync/{kind}")
