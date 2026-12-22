@@ -77,9 +77,18 @@ p { margin: 0 0 10px; }
   padding: 4px 2px 20px;
   text-align: left;
 }
-.profile-main { position: relative; display: flex; align-items: center; gap: 14px; }
-.profile-main h1 { font-size: 24px; margin: 0; }
-.profile-main p { margin: 2px 0 0; color: var(--quiet); font-size: 13px; }
+.profile-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "avatar name" "avatar email";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
+}
+.profile-main .avatar { grid-area: avatar; align-self: center; }
+.profile-main h1 { grid-area: name; align-self: end; font-size: 24px; margin: 0; overflow-wrap: anywhere; }
+.profile-main p { grid-area: email; align-self: start; margin: 0; color: var(--quiet); font-size: 13px; overflow-wrap: anywhere; }
 .profile-main .avatar { width: 54px; height: 54px; font-size: 18px; }
 
 .avatar {
