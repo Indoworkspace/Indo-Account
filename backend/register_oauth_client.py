@@ -4,9 +4,10 @@
     python3 register_oauth_client.py --client-id eyebrowse --name "Eyebrowse" \
         --redirect-uri https://eyebrowse.example/callback --scopes profile,email
 
-Run once per app. It writes one row and prints nothing else.
+Run once per app. It writes one row to the personal table and prints nothing else.
 """
 import argparse
+import os
 import sys
 
 import boto3
@@ -14,8 +15,8 @@ import boto3
 sys.path.insert(0, ".")
 from app.repository import DynamoAccountRepository  # noqa: E402
 
-TABLE = "UnifiedAppTable"
-REGION = "ap-southeast-2"
+TABLE = os.getenv("PERSONAL_TABLE", "IndoAccountPersonal")
+REGION = os.getenv("AWS_REGION", "ap-southeast-2")
 
 
 def main() -> None:

@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Indo Account FastAPI backend
+Description: Indo Account backend - one function, two tables, personal and business
 
 Parameters:
   AllowedOrigins:
@@ -9,7 +9,7 @@ Parameters:
   EyemailBackendUrl:
     Type: String
     Default: ''
-    Description: Base URL of the Eyemail backend, which now sends all mail.
+    Description: Base URL of the Eyemail backend, which sends all mail.
   EyemailInternalSecret:
     Type: String
     NoEcho: true
@@ -25,8 +25,64 @@ Parameters:
   SupportToEmail:
     Type: String
     Default: ''
+  PersonalTableName:
+    Type: String
+    Default: IndoAccountPersonal
+    Description: Addresses on eyemail.in.
+  BusinessTableName:
+    Type: String
+    Default: IndoAccountBusiness
+    Description: Addresses on a company's own domain.
 
 Resources:
+  # The two halves of the account system. Same shape, separate stores, so a mistake in one
+  # cannot reach the other. On demand, deletion protection and point in time recovery on.
+  PersonalTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Ref PersonalTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  BusinessTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Ref BusinessTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
   IndoAccountApi:
     Type: AWS::Serverless::Function
     Properties:
@@ -39,7 +95,8 @@ Resources:
       Timeout: 15
       Environment:
         Variables:
-          DYNAMODB_TABLE: UnifiedAppTable
+          PERSONAL_TABLE: !Ref PersonalTableName
+          BUSINESS_TABLE: !Ref BusinessTableName
           ALLOWED_ORIGINS: !Ref AllowedOrigins
           SESSION_DAYS: '30'
           SESSION_MAX_ACTIVE: '10'
@@ -84,18 +141,25 @@ Resources:
                 - dynamodb:TransactWriteItems
                 - dynamodb:UpdateItem
               Resource:
-                - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/UnifiedAppTable
-                - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/UnifiedAppTable/index/*
+                - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PersonalTableName}
+                - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PersonalTableName}/index/*
+                - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BusinessTableName}
+                - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BusinessTableName}/index/*
       FunctionUrlConfig:
         AuthType: NONE
         Cors:
           AllowOrigins:
             - !Ref AllowedOrigins
-          AllowMethods: [GET, POST, PATCH, DELETE]
+          AllowMethods: [GET, POST, PATCH, PUT, DELETE]
           AllowHeaders: [Authorization, Content-Type]
 
 Outputs:
   ApiUrl:
     Description: Indo Account API base URL
     Value: !GetAtt IndoAccountApiUrl.FunctionUrl
-
+  PersonalTable:
+    Description: Personal accounts, addresses on eyemail.in
+    Value: !Ref PersonalTableName
+  BusinessTable:
+    Description: Business accounts, addresses on a company domain
+    Value: !Ref BusinessTableName

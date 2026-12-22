@@ -61,7 +61,7 @@ class FakeClient:
 
 
 class FakeTable:
-    name = "UnifiedAppTable"
+    name = "IndoAccountPersonal"
 
     def __init__(self):
         self.items = {}
@@ -744,6 +744,62 @@ def main() -> int:
 
     # a rate limit in an app file narrows the service limit, never widens it
     check("the browser's own rate is used", app_policy.policy_for("EYEBROWSE")["rate"]["writes_per_minute"] == 30)
+
+    print("two tables, one lookup")
+    from app.repository import DynamoAccountRepository, NotFoundError, TableNotConfigured, WrongAccountKind
+
+    personal = FakeTable()
+    business = FakeTable()
+    both = DynamoAccountRepository(personal, business)
+
+    def seed(table, user_id, address):
+        table.put_item(Item={"PK": "USER#" + user_id, "SK": "PROFILE", "entity_type": "USER_PROFILE",
+                             "user_id": user_id, "eyemail_id": address, "secondary_email": address})
+        # the same key the repository writes: LOOKUP#<KIND>#<value> with SK USER
+        kind = "EYEMAIL" if address.endswith("@eyemail.in") else "EMAIL"
+        table.put_item(Item={"PK": f"LOOKUP#{kind}#{address}", "SK": "USER", "user_id": user_id})
+
+    seed(personal, "usr_personal", "asha@eyemail.in")
+    seed(business, "usr_business", "asha@acme.example")
+
+    check("an address in Personal is found there",
+          both.resolve_account("asha@eyemail.in", "personal") == "usr_personal")
+    check("an address in Business is found there",
+          both.resolve_account("asha@acme.example", "business") == "usr_business")
+    check("the two tables really are separate", personal is not business and both.table_for("business") is business)
+    check("a personal address is not in the business table",
+          both.find_user_id_in("business", "asha@eyemail.in") is None)
+
+    try:
+        both.resolve_account("nobody@eyemail.in", "personal")
+        check("an address in neither is not found", False, "found something")
+    except NotFoundError:
+        check("an address in neither is not found", True)
+
+    try:
+        both.resolve_account("asha@acme.example", "personal")
+        check("asking for the wrong kind is refused", False, "allowed")
+    except WrongAccountKind as error:
+        check("asking for the wrong kind is refused", "business account" in str(error), str(error))
+
+    try:
+        both.resolve_account("asha@eyemail.in", "business")
+        check("the refusal works the other way too", False, "allowed")
+    except WrongAccountKind as error:
+        check("the refusal works the other way too", "personal account" in str(error), str(error))
+
+    kind_check = both.account_kind("asha@acme.example")
+    check("the kind of an address can be read", kind_check == "business", str(kind_check))
+    check("an unknown address has no kind", both.account_kind("nobody@eyemail.in") is None)
+
+    unconfigured = DynamoAccountRepository(personal, None)
+    try:
+        unconfigured.table_for("business")
+        check("a missing table name is refused, not guessed", False, "allowed")
+    except TableNotConfigured:
+        check("a missing table name is refused, not guessed", True)
+    check("the personal table still works without a business table",
+          unconfigured.resolve_account("asha@eyemail.in", "personal") == "usr_personal")
 
     print("cascade")
     repo.delete_account(user_id)

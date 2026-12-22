@@ -1,4 +1,4 @@
-"""Run a reversible CRUD test against UnifiedAppTable.
+"""Run a reversible CRUD test against the personal table.
 
 Usage in AWS CloudShell:
     python3 backend/smoke_test.py
@@ -14,7 +14,9 @@ import boto3
 
 
 region = os.getenv("AWS_REGION", "ap-southeast-2")
-table = boto3.resource("dynamodb", region_name=region).Table(os.getenv("DYNAMODB_TABLE", "UnifiedAppTable"))
+table = boto3.resource("dynamodb", region_name=region).Table(
+    os.getenv("PERSONAL_TABLE", "IndoAccountPersonal")
+)
 test_id = f"SMOKE#{uuid4().hex}"
 key = {"PK": test_id, "SK": "CRUD#TEST"}
 
