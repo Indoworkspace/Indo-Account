@@ -1,4 +1,4 @@
-const API_BASE_URL='https://ig4s3omb7uwdfwsl64u7fhw3ta0ahxnb.lambda-url.ap-southeast-2.on.aws';
+const API_BASE_URL='https://zst2ls3svytwsqa7mzg6yeet6a0vxdpy.lambda-url.ap-southeast-2.on.aws';
 const APP_TOKEN_KEY='indo_api_app_token';       // an app's own token, this tab only
 const SESSION_KEY='indo_api_session_token';     // the user's browser session
 const SESSION_AT_KEY='indo_api_session_at';
