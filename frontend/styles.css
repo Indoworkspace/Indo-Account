@@ -133,7 +133,7 @@ p { margin: 0 0 10px; }
 
 .grid, .grid.three, .protection-grid, .overview-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 14px;
   align-items: stretch;
 }
@@ -837,4 +837,121 @@ th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: u
   }
 
   body.menu-open { overflow: hidden; }
+}
+
+/* ---------- search, chips, and the page that uses them ---------- */
+
+.account-search { position: relative; z-index: 3; margin: 0 0 14px; }
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--quiet);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.search-box:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(26, 99, 216, .16); }
+.search-box img { width: 20px; height: 20px; flex: 0 0 20px; }
+.search-box input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+}
+
+.search-results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--shadow-pop);
+}
+.search-results a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.search-results a:last-child { border-bottom: 0; }
+.search-results a:hover, .search-results a:focus { background: #f7faff; outline: 0; }
+.search-results b { display: block; font-size: 13.5px; }
+.search-results small { display: block; margin-top: 2px; color: var(--quiet); font-size: 12px; }
+.search-results i { color: var(--brand); font-size: 20px; font-style: normal; }
+.search-results p { margin: 0; padding: 18px; color: var(--quiet); text-align: center; font-size: 13px; }
+
+/* the row of shortcuts fills the width instead of leaving a ragged gap */
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.quick-actions a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.quick-actions a:hover { border-color: #cbd7e6; color: var(--brand-deep); background: #f8fafd; }
+
+@media (max-width: 760px) {
+  .account-search { margin-bottom: 12px; }
+  .search-results {
+    position: fixed;
+    z-index: 30;
+    left: 12px;
+    right: 12px;
+    top: 108px;
+    max-height: calc(100dvh - 124px);
+    overflow: auto;
+  }
+  .quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-actions a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .quick-actions a { font-size: 12.5px; }
+  .home-section { padding: 16px; }
+  .overview-card { min-height: 72px; padding: 12px; gap: 11px; }
+  .overview-copy b { font-size: 14px; line-height: 1.25; }
+  .overview-copy small { font-size: 12px; line-height: 1.38; }
+}
+
+@media (max-width: 390px) {
+  .quick-actions a { font-size: 12px; padding: 9px 6px; }
+  .overview-card { grid-template-columns: 34px minmax(0, 1fr) auto; padding: 11px; }
+}
+
+/* A page may set a fixed width on a search field or a row; on a phone that leaves a gap on the
+   right. These keep every such block full width without touching the page files. */
+.help-search,
+.account-search,
+.connection-search,
+.app-list .search-box { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+
+@media (max-width: 760px) {
+  .help-search, .account-search, .connection-search { max-width: none; }
+  .delivery-card, .session-row, .connect-row, .app-row { grid-template-columns: minmax(0, 1fr); }
 }
