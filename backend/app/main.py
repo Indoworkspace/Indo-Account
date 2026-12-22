@@ -33,14 +33,20 @@ from .repository import (
     OtpRateLimitError,
     PayloadTooLargeError,
     RequestRateLimitError,
+    TableNotConfigured,
+    WrongAccountKind,
 )
 from .security import challenge_digest, new_otp_code, new_verification_token, otp_digest, token_digest, pkce_challenge
 
 
 def build_repository() -> DynamoAccountRepository:
     resource = boto3.resource("dynamodb", region_name=settings.aws_region)
+    business = (
+        resource.Table(settings.business_table) if settings.business_table else None
+    )
     return DynamoAccountRepository(
         resource.Table(settings.table_name),
+        business,
         session_days=settings.session_days,
         session_max_active=settings.session_max_active,
         session_activity_update_seconds=settings.session_activity_update_seconds,
@@ -160,6 +166,7 @@ class SignupRequest(BaseModel):
     gender: str | None = None
     password: str = Field(min_length=8, max_length=64)
     device: str = Field(default="Web browser", max_length=120)
+    kind: str = Field(default="personal", pattern=r"^(personal|business)$")
 
     @field_validator("handle")
     @classmethod
@@ -179,14 +186,17 @@ class LoginRequest(BaseModel):
     identifier: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=64)
     device: str = Field(default="Web browser", max_length=120)
+    kind: str = Field(default="personal", pattern=r"^(personal|business)$")
 
 
 class PasswordResetRequest(BaseModel):
     identifier: str = Field(min_length=3, max_length=254)
+    kind: str = Field(default="personal", pattern=r"^(personal|business)$")
 
 
 class PasswordResetVerify(BaseModel):
     identifier: str = Field(min_length=3, max_length=254)
+    kind: str = Field(default="personal", pattern=r"^(personal|business)$")
     code: str = Field(pattern=r"^\d{6}$")
 
 
@@ -486,6 +496,21 @@ async def not_found_handler(_request, error: NotFoundError):
     return JSONResponse(status_code=404, content={"detail": str(error)})
 
 
+@app.exception_handler(WrongAccountKind)
+async def wrong_account_kind_handler(request: Request, error: WrongAccountKind):
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(status_code=400, content={"detail": str(error)})
+
+
+@app.exception_handler(TableNotConfigured)
+async def table_not_configured_handler(request: Request, error: TableNotConfigured):
+    from fastapi.responses import JSONResponse
+
+    logger.error("Table not configured path=%s detail=%s", request.url.path, error)
+    return JSONResponse(status_code=503, content={"detail": str(error)})
+
+
 @app.exception_handler(OtpRateLimitError)
 async def otp_rate_limit_handler(request: Request, error: OtpRateLimitError):
     from fastapi.responses import JSONResponse
@@ -671,7 +696,7 @@ def verify_email_otp(payload: EmailOtpVerify) -> dict[str, Any]:
 
 @app.post("/api/v1/auth/signup", status_code=201)
 def signup(payload: SignupRequest) -> dict[str, Any]:
-    profile, token = repository.create_account(
+    profile, token = repository.for_kind(payload.kind).create_account(
         payload.model_dump(),
         require_email_verification=settings.require_signup_email_otp,
     )
@@ -681,7 +706,7 @@ def signup(payload: SignupRequest) -> dict[str, Any]:
 @app.post("/api/v1/auth/login")
 def login(payload: LoginRequest, request: Request) -> dict[str, Any]:
     try:
-        profile, token = repository.authenticate(
+        profile, token = repository.for_kind(payload.kind).authenticate(
             payload.identifier,
             payload.password,
             payload.device,
@@ -728,7 +753,7 @@ def request_password_reset(payload: PasswordResetRequest, request: Request) -> d
     if len(settings.otp_hash_secret) < 32:
         raise EmailConfigurationError("Email verification is not configured yet.")
 
-    target = repository.password_reset_target(payload.identifier)
+    target = repository.for_kind(payload.kind).password_reset_target(payload.identifier)
     rate_subject = target[0] if target else payload.identifier.strip().lower()
     try:
         enforce_otp_request_limits(request, "password_reset", rate_subject)
@@ -769,6 +794,7 @@ def request_password_reset(payload: PasswordResetRequest, request: Request) -> d
 
 @app.post("/api/v1/auth/password-reset/verify")
 def verify_password_reset(payload: PasswordResetVerify) -> dict[str, Any]:
+    repository.table_for(payload.kind)  # an unconfigured table is refused here
     if len(settings.otp_hash_secret) < 32:
         raise EmailConfigurationError("Email verification is not configured yet.")
     target = repository.password_reset_target(payload.identifier)

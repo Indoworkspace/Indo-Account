@@ -61,6 +61,14 @@ class PayloadTooLargeError(Exception):
     pass
 
 
+class WrongAccountKind(Exception):
+    """The address exists, but in the other table. The message is shown to the person as is."""
+
+
+class TableNotConfigured(Exception):
+    """A table name is missing from the environment, so that kind cannot be served."""
+
+
 class AppPausedError(Exception):
     pass
 
@@ -84,9 +92,13 @@ class DynamoAccountRepository:
         "EYEMAIL": {"name": "Eyemail", "status": "Active", "connected": False, "plan": "Not connected", "quota": "No usage yet", "renewal": "—", "last_used": "Not yet used", "data": {"preferences": {}}},
     }
 
+    # The two halves of the account system. A request names one and never the other.
+    ACCOUNT_KINDS = ("personal", "business")
+
     def __init__(
         self,
         table: Any,
+        business_table: Any | None = None,
         *,
         session_days: int = 30,
         session_max_active: int = 10,
@@ -101,6 +113,7 @@ class DynamoAccountRepository:
         app_max_sessions: int = 5,
     ):
         self.table = table
+        self.business_table = business_table
         self.session_seconds = session_days * 86_400
         self.session_max_active = max(1, session_max_active)
         self.session_activity_update_seconds = max(60, session_activity_update_seconds)
@@ -1163,6 +1176,67 @@ class DynamoAccountRepository:
         if value.startswith("91") and len(value) == 12:
             value = value[2:]
         return value
+
+    def for_kind(self, kind: str) -> "DynamoAccountRepository":
+        """The same repository, reading and writing the table this request named.
+
+        Every existing call keeps working: it simply finds the other table underneath.
+        """
+        view = copy.copy(self)
+        view.table = self.table_for(kind)
+        return view
+
+    def table_for(self, kind: str) -> Any:
+        """The table a request named. Nothing else in this class reads a table by name."""
+        wanted = (kind or "personal").strip().lower()
+        if wanted == "personal":
+            return self.table
+        if wanted == "business":
+            if self.business_table is None:
+                raise TableNotConfigured(
+                    "The business table is not configured for this service."
+                )
+            return self.business_table
+        raise WrongAccountKind("An account is either personal or business.")
+
+    def _lookup_in(self, table: Any, identifier: str) -> str | None:
+        value = self.normalize_identifier(identifier)
+        if "@" in value:
+            kind = "EYEMAIL" if value.endswith("@eyemail.in") else "EMAIL"
+        else:
+            kind = "PHONE"
+        item = table.get_item(Key=self._lookup_key(kind, value), ConsistentRead=True).get("Item")
+        return item.get("user_id") if item else None
+
+    def account_kind(self, identifier: str) -> str | None:
+        """Which half holds this address, personal first, business second."""
+        if self._lookup_in(self.table, identifier):
+            return "personal"
+        if self.business_table is not None and self._lookup_in(self.business_table, identifier):
+            return "business"
+        return None
+
+    def find_user_id(self, identifier: str) -> str | None:
+        """Kept for callers that only ever mean the personal table."""
+        return self._lookup_in(self.table, identifier)
+
+    def find_user_id_in(self, kind: str, identifier: str) -> str | None:
+        return self._lookup_in(self.table_for(kind), identifier)
+
+    def resolve_account(self, identifier: str, kind: str) -> str:
+        """The one lookup function: personal first, then business, and a plain sentence on a miss."""
+        wanted = (kind or "personal").strip().lower()
+        if wanted not in self.ACCOUNT_KINDS:
+            raise WrongAccountKind("An account is either personal or business.")
+        found_here = self._lookup_in(self.table_for(wanted), identifier)
+        if found_here:
+            return found_here
+        other = "business" if wanted == "personal" else "personal"
+        if self._lookup_in(self.table_for(other), identifier):
+            raise WrongAccountKind(
+                f"That address belongs to a {other} account, not a {wanted} one."
+            )
+        raise NotFoundError("We could not find an account with that address.")
 
     def find_user_id(self, identifier: str) -> str | None:
         value = self.normalize_identifier(identifier)

@@ -1,6 +1,6 @@
 # Indo Account backend
 
-FastAPI API for `UnifiedAppTable`. AWS credentials stay on Lambda through its
+FastAPI API for the two account tables, `IndoAccountPersonal` and `IndoAccountBusiness`. AWS credentials stay on Lambda through its
 IAM role; they are never placed in the GitHub Pages frontend.
 
 ## CloudShell verification
@@ -42,7 +42,7 @@ keys, session credentials, or SMTP secrets.
 
 Signup email verification uses Amazon SES and never returns the OTP to the
 browser. The Lambda stores only an HMAC digest, attempt count, and expiry in
-`UnifiedAppTable`. A successful verification produces a one-time token that is
+the personal table. A successful verification produces a one-time token that is
 consumed atomically by account creation.
 
 Required Lambda environment variables:

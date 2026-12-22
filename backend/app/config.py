@@ -18,7 +18,8 @@ def _enabled(name: str, default: str = "false") -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    table_name: str = os.getenv("DYNAMODB_TABLE", "UnifiedAppTable")
+    table_name: str = os.getenv("PERSONAL_TABLE", os.getenv("DYNAMODB_TABLE", "IndoAccountPersonal"))
+    business_table: str = os.getenv("BUSINESS_TABLE", "IndoAccountBusiness")
     aws_region: str = os.getenv("AWS_REGION", "ap-southeast-2")
     # Eyemail is the mail system: mailboxes, storage and delivery all live there.
     eyemail_backend_url: str = os.getenv("EYEMAIL_BACKEND_URL", "").rstrip("/")
