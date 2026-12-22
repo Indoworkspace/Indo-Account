@@ -54,118 +54,7 @@ p { margin: 0 0 10px; }
 .form-note, .section-note, .lead { color: var(--quiet); font-size: 13.5px; }
 .lead { font-size: 14.5px; margin: 0 0 18px; }
 
-/* ---------- the bar ---------- */
-
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 48px;
-  padding: 0 16px;
-  background: linear-gradient(90deg, var(--bar-from), var(--bar-to));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 2px 10px rgba(11, 21, 36, .22);
-}
-
-.topbar .brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: -.01em;
-  white-space: nowrap;
-}
-.topbar .brand:hover { color: #fff; }
-.topbar .mark { width: 26px; height: 26px; object-fit: contain; }
-
-.bar-nav {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.bar-nav::-webkit-scrollbar { display: none; }
-
-.bar-link {
-  flex: 0 0 auto;
-  padding: 7px 13px;
-  border-radius: 999px;
-  color: rgba(255, 255, 255, .74);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background .16s ease, color .16s ease;
-}
-.bar-link:hover { background: rgba(255, 255, 255, .1); color: #fff; }
-.bar-link.active {
-  background: linear-gradient(180deg, var(--brand), var(--brand-deep));
-  color: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 4px 12px rgba(20, 74, 160, .45);
-}
-
-.account-menu { position: relative; flex: 0 0 auto; }
-
-.account-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 4px;
-  border: 1px solid rgba(255, 255, 255, .16);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
-  color: #fff;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.account-button:hover { background: rgba(255, 255, 255, .16); }
-.account-button .avatar { width: 26px; height: 26px; font-size: 11px; background: #fff; color: var(--brand-deep); }
-.account-button .chev { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
-.account-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.account-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 10px);
-  width: 244px;
-  padding: 8px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: var(--shadow-pop);
-}
-.account-id { padding: 10px 12px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
-.account-id b { display: block; font-size: 14px; color: var(--ink); }
-.account-id span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--quiet); overflow-wrap: anywhere; }
-.account-link,
-.account-signout {
-  display: block;
-  width: 100%;
-  padding: 9px 12px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.account-link:hover { background: var(--brand-soft); color: var(--brand-deep); }
-.account-signout { color: var(--danger); }
-.account-signout:hover { background: var(--danger-soft); }
-
-.menu-scrim { display: none; }
-.menu-toggle { display: none; }
+/* The bar is gone: the sections live in the left column, styled further down. */
 
 /* ---------- the page ---------- */
 
@@ -787,3 +676,156 @@ th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: u
 .privacy-section { margin-bottom: 16px; }
 .service-details { min-width: 0; }
 .paint { display: none; }
+
+/* ---------- the left column ---------- */
+
+.account-shell { display: block; }
+
+.rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  padding: 14px 12px;
+  background: linear-gradient(180deg, var(--bar-from), var(--bar-to));
+  box-shadow: 1px 0 0 rgba(255, 255, 255, .06) inset;
+}
+
+.rail .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px 14px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+.rail .brand:hover { color: #fff; }
+.rail .mark { width: 26px; height: 26px; object-fit: contain; }
+
+.rail-nav {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .2) transparent;
+}
+.rail-nav::-webkit-scrollbar { width: 6px; }
+.rail-nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .18); border-radius: 999px; }
+
+.rail-link {
+  display: block;
+  padding: 9px 13px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, .74);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background .16s ease, color .16s ease;
+}
+.rail-link:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.rail-link.active {
+  background: linear-gradient(180deg, var(--brand), var(--brand-deep));
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 4px 12px rgba(20, 74, 160, .45);
+}
+
+.rail-account {
+  position: relative;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+.rail-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rail-user:hover { background: rgba(255, 255, 255, .16); }
+.rail-user .avatar { width: 28px; height: 28px; font-size: 11px; background: #fff; color: var(--brand-deep); }
+.rail-user-text { min-width: 0; flex: 1 1 auto; }
+.rail-user-text b,
+.rail-user-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-user-text b { font-size: 12.5px; font-weight: 700; }
+.rail-user-text small { font-size: 11px; color: rgba(255, 255, 255, .62); }
+.rail-user .chev { width: 14px; height: 14px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+
+.rail-account .account-panel {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: calc(100% + 10px);
+  width: auto;
+}
+
+/* the page sits to the right of the column and starts on the same top line */
+.layout {
+  margin-left: 240px;
+  max-width: 1180px;
+  padding: 22px 20px 90px;
+}
+
+.menu-toggle {
+  display: none;
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 45;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+.menu-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+@media (max-width: 760px) {
+  .rail {
+    width: min(82vw, 288px);
+    transform: translateX(-100%);
+    transition: transform .22s ease;
+  }
+  .rail.open { transform: none; }
+
+  .menu-toggle { display: grid; }
+
+  .menu-scrim.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(11, 21, 36, .45);
+  }
+
+  .layout {
+    margin-left: 0;
+    padding: 60px 12px 80px;
+  }
+
+  body.menu-open { overflow: hidden; }
+}
