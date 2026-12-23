@@ -1045,3 +1045,132 @@ body.landing { background: var(--ground); }
   .land-foot { padding: 18px 14px; }
   .land-foot-note { margin-left: 0; }
 }
+
+
+/* ---------- the landing page, in the Indo Workspace face ---------- */
+
+:root {
+  --ws-bg: #0b1220;
+  --ws-bg-alt: #0e1728;
+  --ws-surface: #121c2e;
+  --ws-surface-2: #0f1826;
+  --ws-border: rgba(255, 255, 255, .09);
+  --ws-border-strong: rgba(255, 255, 255, .16);
+  --ws-text: #e8edf5;
+  --ws-text-2: #b7c2d4;
+  --ws-text-dim: #8593a8;
+  --ws-navy: #0a2456;
+  --ws-navy-2: #0e3a7a;
+  --ws-kesari: #ef7f18;
+  --ws-kesari-2: #f79433;
+  --ws-green: #5bbf47;
+  --ws-brand-name: #8fb8ff;
+  --ws-shadow-md: 0 6px 20px rgba(0, 0, 0, .45);
+  --ws-shadow-lg: 0 18px 48px rgba(0, 0, 0, .55);
+}
+
+body.landing {
+  background:
+    radial-gradient(1100px 620px at 12% -12%, rgba(14, 58, 122, .55), transparent 62%),
+    radial-gradient(900px 520px at 96% 4%, rgba(239, 127, 24, .13), transparent 58%),
+    var(--ws-bg);
+  color: var(--ws-text);
+  font-family: "Plus Jakarta Sans", var(--font);
+}
+
+body.landing h1,
+body.landing h2,
+body.landing h3 {
+  color: var(--ws-text);
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", var(--font);
+  letter-spacing: -.02em;
+}
+
+.land-bar {
+  background: rgba(11, 18, 32, .82);
+  border-bottom: 1px solid var(--ws-border);
+  backdrop-filter: blur(10px);
+}
+.land-bar .brand { color: var(--ws-text); }
+.land-bar .brand span { color: var(--ws-brand-name); }
+.land-links a { color: var(--ws-text-2); }
+.land-links a:hover { color: #fff; }
+
+.land-actions .primary {
+  background: linear-gradient(180deg, var(--ws-kesari-2), var(--ws-kesari));
+  color: #1a1005;
+  box-shadow: 0 6px 18px rgba(239, 127, 24, .32), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.land-actions .primary:hover { filter: brightness(1.06); color: #1a1005; }
+.land-actions .secondary {
+  background: rgba(255, 255, 255, .06);
+  border-color: var(--ws-border-strong);
+  color: var(--ws-text);
+}
+.land-actions .secondary:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+
+.land-kicker { color: var(--ws-kesari-2); }
+.land-hero h1 { color: var(--ws-text); }
+.land-lead { color: var(--ws-text-2); }
+.land-lead strong { color: var(--ws-brand-name); font-weight: 700; }
+.land-note { color: var(--ws-text-dim); }
+
+.land-cta .primary {
+  background: linear-gradient(180deg, var(--ws-kesari-2), var(--ws-kesari));
+  color: #1a1005;
+  box-shadow: 0 8px 22px rgba(239, 127, 24, .3), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.land-cta .primary:hover { filter: brightness(1.06); color: #1a1005; }
+.land-cta .secondary {
+  background: rgba(255, 255, 255, .06);
+  border-color: var(--ws-border-strong);
+  color: var(--ws-text);
+}
+.land-cta .secondary:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+
+.land-section h2 { color: var(--ws-text); }
+
+.land-card,
+.land-demo,
+.land-step {
+  background: linear-gradient(180deg, var(--ws-surface), var(--ws-surface-2));
+  border: 1px solid var(--ws-border);
+  box-shadow: var(--ws-shadow-md);
+}
+.land-card h3,
+.land-demo h3,
+.land-step h3 { color: var(--ws-text); }
+.land-card p,
+.land-demo p,
+.land-step p { color: var(--ws-text-2); }
+
+.land-card img { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); }
+
+.land-demo { color: var(--ws-text); }
+.land-demo:hover {
+  transform: translateY(-3px);
+  border-color: var(--ws-border-strong);
+  box-shadow: var(--ws-shadow-lg);
+  color: var(--ws-text);
+}
+.land-demo-label {
+  background: rgba(247, 148, 51, .16);
+  color: var(--ws-kesari-2);
+}
+
+.land-step-number {
+  background: linear-gradient(180deg, var(--ws-kesari-2), var(--ws-kesari));
+  color: #1a1005;
+}
+
+.land-foot {
+  border-top: 1px solid var(--ws-border);
+  color: var(--ws-text-dim);
+}
+.land-foot a { color: var(--ws-text-2); }
+.land-foot a:hover { color: var(--ws-kesari-2); }
+.land-foot-note { color: var(--ws-text-dim); }
+
+@media (max-width: 760px) {
+  .land-bar { background: rgba(11, 18, 32, .92); }
+}
