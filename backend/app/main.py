@@ -178,13 +178,13 @@ class IndoIdAvailabilityRequest(BaseModel):
 
 class SignupRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=80)
-    nickname: str = Field(min_length=2, max_length=30)
+    nickname: str = Field(default="", max_length=30)
     handle: str = Field(min_length=6, max_length=41, pattern=r"^[a-z0-9._]+(?:@eyemail\.in)?$")
     secondary_email: EmailStr
     email_verification_token: str | None = Field(default=None, min_length=32, max_length=512)
     phone: str = Field(pattern=r"^(?:\+?91)?[6-9]\d{9}$")
     dob: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
-    language: str = Field(default="kn", pattern=r"^(kn|en|hi)$")
+    language: str = Field(default="kn", pattern=r"^(en|hi|kn|te|ta|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok)$")
     gender: str | None = None
     password: str = Field(min_length=8, max_length=64)
     device: str = Field(default="Web browser", max_length=120)
@@ -240,7 +240,7 @@ class ProfileUpdate(BaseModel):
     nickname: str | None = Field(default=None, min_length=2, max_length=30)
     gender: str | None = Field(default=None, max_length=40)
     dob: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
-    language: str | None = Field(default=None, pattern=r"^(kn|en|hi)$")
+    language: str | None = Field(default=None, pattern=r"^(en|hi|kn|te|ta|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok)$")
     profile_photo: str | None = Field(default=None, max_length=2_000_000)
     home_address: dict[str, str] | None = None
     work_address: dict[str, str] | None = None

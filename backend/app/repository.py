@@ -1057,7 +1057,7 @@ class DynamoAccountRepository:
             "entity_type": "USER_PROFILE",
             "user_id": user_id,
             "full_name": payload["full_name"].strip(),
-            "nickname": payload["nickname"].strip(),
+            "nickname": (payload.get("nickname") or "").strip(),
             "gender": payload.get("gender") or "Prefer not to say",
             "eyemail_id": eyemail,
             "secondary_email": email,
