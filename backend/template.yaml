@@ -150,7 +150,7 @@ Resources:
         Cors:
           AllowOrigins: !Ref AllowedOrigins
           AllowMethods: [GET, POST, PATCH, PUT, DELETE]
-          AllowHeaders: [Authorization, Content-Type]
+          AllowHeaders: [Authorization, Content-Type, X-Internal-Key, X-Account-Kind]
 
 Outputs:
   ApiUrl:
