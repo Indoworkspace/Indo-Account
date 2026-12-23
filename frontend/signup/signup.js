@@ -1,6 +1,6 @@
 // The only places an app may send a person back to after signing in. A full URL is accepted
 // only when it is on this list, so a crafted link cannot bounce someone to another site.
-const RETURN_URLS=['https://eyemail.in/personal/mail/','https://eyemail.in/business/client/mail/'];
+const RETURN_URLS=['https://eyemail.indoworkspace.in/personal/mail/','https://eyemail.indoworkspace.in/business/client/mail/'];
 const returnTo=()=>{
   const wanted=new URLSearchParams(location.search).get('next')||'';
   if(RETURN_URLS.includes(wanted))return wanted;
