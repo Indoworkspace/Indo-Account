@@ -1473,7 +1473,7 @@ class DynamoAccountRepository:
         # Token hashes are not primary keys, so the caller supplies the user id
         # encoded alongside the opaque token in the Authorization credential.
         try:
-            user_id, opaque = token.split(".", 1)
+            user_id, opaque = token.rsplit(".", 1)
         except ValueError as error:
             raise AuthenticationError("Session is invalid.") from error
         response = self.table.query(
@@ -1509,7 +1509,7 @@ class DynamoAccountRepository:
 
     def current_session_id(self, user_id: str, token: str) -> str:
         try:
-            token_user_id, opaque = token.split(".", 1)
+            token_user_id, opaque = token.rsplit(".", 1)
         except ValueError as error:
             raise AuthenticationError("Session is invalid.") from error
         if token_user_id != user_id:
@@ -1913,7 +1913,7 @@ class DynamoAccountRepository:
 
     def revoke_token(self, token: str) -> None:
         try:
-            user_id, opaque = token.split(".", 1)
+            user_id, opaque = token.rsplit(".", 1)
         except ValueError:
             return
         response = self.table.query(

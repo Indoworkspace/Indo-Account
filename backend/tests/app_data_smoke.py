@@ -892,6 +892,13 @@ def main() -> int:
     check("another app is refused a code",
           _refused_handoff(repo))
 
+    print("an address as the user id")
+    address_token = repo.create_bearer_session("dot.name@eyemail.in", "Web browser")
+    check("a token whose id carries a dot still parses",
+          repo.user_from_token(address_token) == "dot.name@eyemail.in")
+    check("its session is found",
+          bool(repo.current_session_id("dot.name@eyemail.in", address_token)))
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]
