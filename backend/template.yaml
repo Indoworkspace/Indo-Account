@@ -4,8 +4,8 @@ Description: Indo Account backend - one function, two tables, personal and busin
 
 Parameters:
   AllowedOrigins:
-    Type: String
-    Default: https://indoworkspace.github.io,https://eyemail.in,https://www.eyemail.in
+    Type: CommaDelimitedList
+    Default: "https://indoaccount.indoworkspace.in,https://indoworkspace.github.io,https://eyemail.in,https://www.eyemail.in"
   EyemailBackendUrl:
     Type: String
     Default: ''
@@ -97,7 +97,7 @@ Resources:
         Variables:
           PERSONAL_TABLE: !Ref PersonalTableName
           BUSINESS_TABLE: !Ref BusinessTableName
-          ALLOWED_ORIGINS: !Ref AllowedOrigins
+          ALLOWED_ORIGINS: !Join [",", !Ref AllowedOrigins]
           SESSION_DAYS: '30'
           SESSION_MAX_ACTIVE: '10'
           SESSION_ACTIVITY_UPDATE_SECONDS: '300'
@@ -148,8 +148,7 @@ Resources:
       FunctionUrlConfig:
         AuthType: NONE
         Cors:
-          AllowOrigins:
-            - !Ref AllowedOrigins
+          AllowOrigins: !Ref AllowedOrigins
           AllowMethods: [GET, POST, PATCH, PUT, DELETE]
           AllowHeaders: [Authorization, Content-Type]
 
