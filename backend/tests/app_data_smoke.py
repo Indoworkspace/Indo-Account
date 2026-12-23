@@ -695,9 +695,13 @@ def main() -> int:
 
     print("one rules file per app")
     from app.switchboard import policy as app_policy
-    check("every app has its own policy file",
-          set(app_policy.POLICIES) == {"SANKALPA", "EYESEARCH", "EYEBROWSE", "EYEMAIL"},
-          str(sorted(app_policy.POLICIES)))
+    check("every app has its own folder under personal",
+          set(app_policy.POLICIES["personal"]) == {"SANKALPA", "EYESEARCH", "EYEBROWSE", "EYEMAIL"},
+          str(sorted(app_policy.POLICIES["personal"])))
+    check("the business side exists but holds nothing yet",
+          app_policy.POLICIES["business"] == {}, str(app_policy.POLICIES["business"]))
+    check("a business app that is not built is refused, not guessed",
+          "EYEMAIL" not in app_policy.POLICIES["business"])
     check("the browser may sync bookmarks", app_policy.allows_sync_type("EYEBROWSE", "bookmarks") is True)
     check("the search engine may not sync bookmarks",
           app_policy.allows_sync_type("EYESEARCH", "bookmarks") is False)
