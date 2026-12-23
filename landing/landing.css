@@ -1,0 +1,172 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+/* Indo Account - the landing page.
+   Its own file, so nothing here can reach the panel and nothing in the panel can reach here.
+   The face is the Indo Workspace one: dark ground, deep navy surfaces, kesari accent. */
+
+:root {
+  --bg: #0b1220;
+  --bg-alt: #0e1728;
+  --surface: #121c2e;
+  --surface-2: #0f1826;
+  --border: rgba(255, 255, 255, .09);
+  --border-strong: rgba(255, 255, 255, .16);
+  --text: #e8edf5;
+  --text-2: #b7c2d4;
+  --text-dim: #8593a8;
+  --navy: #0a2456;
+  --navy-2: #0e3a7a;
+  --kesari: #ef7f18;
+  --kesari-2: #f79433;
+  --brand-name: #8fb8ff;
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, .55);
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 620px at 12% -12%, rgba(14, 58, 122, .55), transparent 62%),
+    radial-gradient(900px 520px at 96% 4%, rgba(239, 127, 24, .13), transparent 58%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -.02em; color: var(--text); margin: 0 0 6px; }
+a { color: var(--brand-name); text-decoration: none; }
+strong { color: var(--brand-name); font-weight: 700; }
+
+/* bar */
+.land-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 22px;
+  background: rgba(11, 18, 32, .82);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+}
+.land-bar .brand { display: flex; align-items: center; gap: 9px; color: var(--text); font-weight: 800; font-size: 16px; }
+.land-bar .brand span { color: var(--brand-name); }
+.land-bar .mark { width: 26px; height: 26px; object-fit: contain; }
+.land-links { display: flex; gap: 18px; margin-left: auto; font-size: 13.5px; font-weight: 600; }
+.land-links a { color: var(--text-2); }
+.land-links a:hover { color: #fff; }
+.land-actions { display: flex; gap: 8px; }
+
+/* buttons */
+.primary, .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.primary {
+  background: linear-gradient(180deg, var(--kesari-2), var(--kesari));
+  color: #1a1005;
+  box-shadow: 0 6px 18px rgba(239, 127, 24, .3), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.primary:hover { filter: brightness(1.06); color: #1a1005; }
+.secondary { background: rgba(255, 255, 255, .06); border-color: var(--border-strong); color: var(--text); }
+.secondary:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+
+/* page */
+.land-main { max-width: 1080px; margin: 0 auto; padding: 46px 22px 70px; }
+.land-hero { max-width: 720px; }
+.land-kicker { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--kesari-2); }
+.land-hero h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 14px; }
+.land-lead { font-size: 16.5px; line-height: 1.55; color: var(--text-2); margin: 0 0 22px; }
+.land-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.land-cta .primary, .land-cta .secondary { padding: 12px 20px; font-size: 14.5px; }
+.land-note { margin: 14px 0 0; font-size: 12.5px; color: var(--text-dim); }
+
+.land-section { margin-top: 54px; }
+.land-section h2 { font-size: 24px; }
+
+.land-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 18px; }
+.land-grid-wide { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.land-grid-three { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+.land-card, .land-demo, .land-step {
+  padding: 20px;
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+}
+.land-card img { width: 34px; height: 34px; object-fit: contain; margin-bottom: 10px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); }
+.land-card h3, .land-demo h3, .land-step h3 { font-size: 16px; margin: 0 0 4px; }
+.land-card p, .land-demo p, .land-step p { margin: 0; color: var(--text-2); font-size: 13.5px; }
+
+.land-demo { display: block; color: var(--text); transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+.land-demo:hover { transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow-lg); color: var(--text); }
+.land-demo-label {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(247, 148, 51, .16);
+  color: var(--kesari-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.land-step-number {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--kesari-2), var(--kesari));
+  color: #1a1005;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.land-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.land-foot nav { display: flex; gap: 14px; }
+.land-foot a { color: var(--text-2); }
+.land-foot a:hover { color: var(--kesari-2); }
+.land-foot-note { margin-left: auto; font-size: 12px; }
+
+@media (max-width: 760px) {
+  .land-bar { flex-wrap: wrap; gap: 10px; padding: 12px 14px; background: rgba(11, 18, 32, .92); }
+  .land-links { order: 3; flex: 1 0 100%; gap: 14px; margin-left: 0; overflow-x: auto; }
+  .land-actions { margin-left: auto; }
+  .land-actions .primary, .land-actions .secondary { padding: 8px 11px; font-size: 12.5px; }
+  .land-main { padding: 30px 14px 50px; }
+  .land-section { margin-top: 40px; }
+  .land-foot { padding: 18px 14px; }
+  .land-foot-note { margin-left: 0; }
+}
