@@ -1,7 +1,17 @@
 import {Store} from '../shared/session-store.js?v=20261117-split1';import {Api} from '../shared/api-client.js?v=20261117-split1';Store.init();
 // A mail link can send someone here to sign in and come straight back to their inbox.
 // Only a fixed set of destinations is allowed, so this can never be used as an open redirect.
+// The only places an app may send a person back to after signing in. A full URL is accepted
+// only when it is on this list, so a crafted link cannot bounce someone to another site.
+const RETURN_URLS=['https://eyemail.in/personal/mail/','https://eyemail.in/business/client/mail/'];
+const returnTo=()=>{
+  const wanted=new URLSearchParams(location.search).get('next')||'';
+  if(RETURN_URLS.includes(wanted))return wanted;
+  return '';
+};
 const nextPage=()=>{
+  const away=returnTo();
+  if(away)return away;
   const wanted=new URLSearchParams(location.search).get('next');
   return wanted==='mail'?'../management/apps-data/eyemail/?open=mail':'../management/';
 };
