@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 /* Indo Account - one stylesheet for every page.
    The face follows the Eyemail admin panel: a light blue-grey ground, white cards, a dark navy
@@ -956,23 +956,79 @@ th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: u
   .delivery-card, .session-row, .connect-row, .app-row { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ---------- the auth pages, split the way the mail app does it ---------- */
+/* ---------- the auth pages, in the landing page's own face ---------- */
 
-/* Desktop: a navy panel on the left, the form on the right, the whole page filled.
-   Phone: the panel goes away and the card stands alone, as before. */
+/* Dark ground, deep navy surfaces, the kesari accent - the same tokens the landing page uses.
+   Desktop splits into a panel and the form; on a phone the panel goes and the card stands alone. */
 
 .auth-aside { display: none; }
+
+body.auth-page {
+  background:
+    radial-gradient(1000px 560px at 10% -14%, rgba(14, 58, 122, .5), transparent 62%),
+    radial-gradient(820px 460px at 96% 2%, rgba(239, 127, 24, .1), transparent 58%),
+    #0b1220;
+  color: #e8edf5;
+  min-height: 100vh;
+}
+body.auth-page h1,
+body.auth-page h2 { font-family: "Bricolage Grotesque", "Plus Jakarta Sans", var(--font); color: #e8edf5; }
+body.auth-page p { color: #b7c2d4; }
+
+body.auth-page .auth-page .card,
+body.auth-page .card {
+  background: linear-gradient(180deg, #121c2e, #0f1826);
+  border: 1px solid rgba(255, 255, 255, .09);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+  color: #e8edf5;
+}
+body.auth-page .auth-head p { color: #8593a8; }
+body.auth-page .field label { color: #b7c2d4; }
+body.auth-page .field input,
+body.auth-page .field select,
+body.auth-page .field textarea {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(255, 255, 255, .14);
+  color: #e8edf5;
+}
+body.auth-page .field input::placeholder { color: #6f7f95; }
+body.auth-page .field input:focus,
+body.auth-page .field select:focus {
+  border-color: #f79433;
+  box-shadow: 0 0 0 3px rgba(247, 148, 51, .22);
+}
+body.auth-page .primary {
+  background: linear-gradient(180deg, #f79433, #ef7f18);
+  color: #1a1005;
+  box-shadow: 0 8px 22px rgba(239, 127, 24, .3), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+body.auth-page .primary:hover { filter: brightness(1.06); color: #1a1005; }
+body.auth-page .secondary {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(255, 255, 255, .16);
+  color: #e8edf5;
+}
+body.auth-page .secondary:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+body.auth-page a { color: #8fb8ff; }
+body.auth-page a:hover { color: #fff; }
+body.auth-page .form-note,
+body.auth-page .lead,
+body.auth-page .step { color: #8593a8; }
+body.auth-page .progress,
+body.auth-page .step-bar { background: rgba(255, 255, 255, .12); }
+body.auth-page .progress span,
+body.auth-page .step-bar span { background: linear-gradient(180deg, #f79433, #ef7f18); }
+body.auth-page .brand { color: #e8edf5; }
+body.auth-page .site-footer,
+body.auth-page footer { color: #6f7f95; border-color: rgba(255, 255, 255, .08); }
 
 @media (min-width: 900px) {
   body.auth-page {
     display: grid;
     grid-template-columns: minmax(340px, 42%) minmax(0, 1fr);
     align-items: stretch;
-    min-height: 100vh;
     margin: 0;
-    background: var(--paper);
   }
-  body.auth-page > .site-footer, body.auth-page > footer { grid-column: 1 / -1; }
 
   .auth-aside {
     display: flex;
@@ -980,17 +1036,25 @@ th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: u
     gap: 26px;
     padding: 40px 42px 34px;
     background:
-      radial-gradient(720px 520px at 8% -10%, rgba(255, 255, 255, .14), transparent 60%),
-      linear-gradient(160deg, #144aa0, #1a63d8 55%, #144aa0);
-    color: #fff;
+      radial-gradient(700px 480px at 6% -12%, rgba(14, 58, 122, .8), transparent 62%),
+      linear-gradient(165deg, #0b1524, #132a45 60%, #0b1524);
+    border-right: 1px solid rgba(255, 255, 255, .07);
+    color: #e8edf5;
   }
-  .auth-aside-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
-  .auth-aside-brand .mark { width: 30px; height: 30px; object-fit: contain; filter: brightness(0) invert(1); }
+  .auth-aside-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; color: #e8edf5; }
+  .auth-aside-brand .mark { width: 30px; height: 30px; object-fit: contain; }
   .auth-aside-copy { margin-top: auto; }
-  .auth-aside-copy h2 { font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; letter-spacing: -.02em; color: #fff; margin: 0 0 12px; }
-  .auth-aside-copy p { margin: 0; color: rgba(255, 255, 255, .82); font-size: 14.5px; line-height: 1.55; max-width: 34ch; }
+  .auth-aside-copy h2 {
+    font-family: "Bricolage Grotesque", "Plus Jakarta Sans", var(--font);
+    font-size: clamp(26px, 2.4vw, 34px);
+    line-height: 1.14;
+    letter-spacing: -.02em;
+    color: #e8edf5;
+    margin: 0 0 12px;
+  }
+  .auth-aside-copy p { margin: 0; color: #b7c2d4; font-size: 14.5px; line-height: 1.55; max-width: 34ch; }
   .auth-aside-points { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
-  .auth-aside-points li { position: relative; padding-left: 26px; color: rgba(255, 255, 255, .9); font-size: 13.5px; line-height: 1.45; }
+  .auth-aside-points li { position: relative; padding-left: 26px; color: #b7c2d4; font-size: 13.5px; line-height: 1.45; }
   .auth-aside-points li::before {
     content: "";
     position: absolute;
@@ -999,8 +1063,8 @@ th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: u
     width: 15px;
     height: 15px;
     border-radius: 5px;
-    background: rgba(255, 255, 255, .22);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+    background: rgba(247, 148, 51, .16);
+    box-shadow: inset 0 0 0 1px rgba(247, 148, 51, .45);
   }
   .auth-aside-points li::after {
     content: "";
@@ -1009,26 +1073,29 @@ th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: u
     top: 7px;
     width: 6px;
     height: 3px;
-    border-left: 2px solid #fff;
-    border-bottom: 2px solid #fff;
+    border-left: 2px solid #f79433;
+    border-bottom: 2px solid #f79433;
     transform: rotate(-45deg);
   }
-  .auth-aside-foot { margin: auto 0 0; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+  .auth-aside-foot { margin: auto 0 0; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: #6f7f95; }
 
   .auth-wrap {
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
+    margin: 0;
     padding: 40px 28px;
-    background: var(--paper);
+    background: transparent;
   }
   .auth-wrap .card {
     width: 100%;
     max-width: 430px;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    background: transparent;
+    padding: 28px;
+    background: linear-gradient(180deg, #121c2e, #0f1826);
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
   }
   .auth-head .brand { display: none; }
 }
