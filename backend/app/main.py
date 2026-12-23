@@ -583,6 +583,19 @@ async def email_delivery_handler(_request, error: EmailDeliveryError):
     return JSONResponse(status_code=503, content={"detail": str(error)})
 
 
+@app.exception_handler(Exception)
+async def unexpected_handler(_request, error: Exception):
+    """A crash must still say something a person can quote, and the log must keep the trace."""
+    from fastapi.responses import JSONResponse
+
+    reference = uuid4().hex[:8]
+    logger.exception("Unhandled error %s", reference)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Something went wrong on our side. Reference {reference}."},
+    )
+
+
 @app.exception_handler(PayloadTooLargeError)
 async def payload_too_large_handler(_request, error: PayloadTooLargeError):
     return JSONResponse(status_code=413, content={"detail": str(error)})
