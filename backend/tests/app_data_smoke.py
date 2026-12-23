@@ -880,6 +880,8 @@ def main() -> int:
           swapped.status_code == 200 and swapped.json()["user_id"] == "asha@eyemail.in",
           str(swapped.json()))
     handed = swapped.json().get("access_token", "")
+    check("the exchange names the address",
+          swapped.json().get("eyemail_id") == "asha@eyemail.in", str(swapped.json()))
     check("the token says whose it is",
           client.get("/api/v1/internal/token", headers={**personal_headers, "Authorization": f"Bearer {handed}"})
           .json()["user_id"] == "asha@eyemail.in")

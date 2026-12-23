@@ -2665,7 +2665,7 @@ class DynamoAccountRepository:
     HANDOFF_TTL_SECONDS = 60
     HANDOFF_APP = "EYEMAIL"
 
-    def issue_handoff_code(self, user_id: str, app: str) -> str:
+    def issue_handoff_code(self, user_id: str, app: str, address: str = "") -> str:
         """One code, for this address, for this app, for sixty seconds."""
         if app.upper() != self.HANDOFF_APP:
             raise ValueError("That app does not use a handoff code.")
@@ -2677,6 +2677,7 @@ class DynamoAccountRepository:
                 "SK": "CODE",
                 "entity_type": "HANDOFF_CODE",
                 "user_id": user_id,
+                "eyemail_id": address or user_id,
                 "app": app.upper(),
                 "ttl": now + self.HANDOFF_TTL_SECONDS,
             }
@@ -2701,7 +2702,11 @@ class DynamoAccountRepository:
             if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
                 raise AuthenticationError("This code is no longer valid.") from error
             raise
-        return {"user_id": str(item["user_id"]), "app": str(item["app"])}
+        return {
+            "user_id": str(item["user_id"]),
+            "eyemail_id": str(item.get("eyemail_id") or item["user_id"]),
+            "app": str(item["app"]),
+        }
 
     def revoke_oauth(self, token: str) -> None:
         """Accept either an access or a refresh token and take both away."""

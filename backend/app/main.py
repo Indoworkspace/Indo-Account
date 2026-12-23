@@ -768,8 +768,9 @@ def signup(payload: SignupRequest) -> dict[str, Any]:
     if payload.handoff_app:
         try:
             answer["code"] = repository.for_kind(payload.kind).issue_handoff_code(
-                str(profile.get("user_id") or profile.get("eyemail_id") or ""),
+                str(profile.get("user_id") or ""),
                 payload.handoff_app,
+                str(profile.get("eyemail_id") or ""),
             )
         except ValueError as error:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
@@ -1427,12 +1428,19 @@ def internal_token(payload: HandoffTokenRequest, kind_and_app: Annotated[tuple[s
     issued = repository.for_kind(kind).issue_oauth_token(
         user_id=record["user_id"], client_id=payload.client_id, scope=["profile", "email"]
     )
+    try:
+        profile = repository.for_kind(kind).get_profile(record["user_id"])
+    except NotFoundError:
+        profile = {}
     return {
         "access_token": issued["access_token"],
         "token_type": "Bearer",
         "expires_in": issued["expires_in"],
         "scope": issued["scope"],
         "user_id": record["user_id"],
+        # the address itself, because a mailbox is keyed by it
+        "eyemail_id": profile.get("eyemail_id") or record.get("eyemail_id"),
+        "full_name": profile.get("full_name"),
     }
 
 
@@ -1446,9 +1454,14 @@ def internal_token_check(authorization: Annotated[str | None, Header()] = None,
         record = repository.for_kind(kind).oauth_access(token)
     except AuthenticationError as error:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That token is no longer valid.") from error
+    try:
+        profile = repository.for_kind(kind).get_profile(record["user_id"])
+    except NotFoundError:
+        profile = {}
     return {
         "valid": True,
         "user_id": record["user_id"],
+        "eyemail_id": profile.get("eyemail_id"),
         "client_id": record["client_id"],
         "scope": list(record["scope"]),
         "expires_in": max(0, int(record["expires_at"]) - int(time.time())),
