@@ -1030,10 +1030,12 @@ class DynamoAccountRepository:
         *,
         require_email_verification: bool = False,
     ) -> tuple[dict[str, Any], str]:
-        user_id = f"usr_{uuid4().hex[:18]}"
         created_at = utc_now()
         handle = payload["handle"].strip().lower().removesuffix("@eyemail.in")
         eyemail = f"{handle}@eyemail.in"
+        # The address is the identity. There is no second id to keep in step, and a read by
+        # address is one GetItem rather than a lookup plus a read.
+        user_id = eyemail
         email = payload["secondary_email"].strip().lower()
         verification_token = payload.get("email_verification_token")
         verification_key = None
@@ -2668,6 +2670,78 @@ class DynamoAccountRepository:
             self.table.delete_item(Key={"PK": f"OAUTHREFRESH#{digest}", "SK": "TOKEN"})
             if refresh.get("access_digest"):
                 self.table.delete_item(Key={"PK": f"OAUTHTOKEN#{refresh['access_digest']}", "SK": "TOKEN"})
+
+    # ---------------------------------------------------------- app-owned state
+    #
+    # An app that keeps its own section writes a fixed list of fields and reads them back.
+    # Anything outside the list is dropped, so an app cannot smuggle its own keys into the item.
+
+    APP_OWNED_FIELDS = {
+        "EYEMAIL": (
+            "status", "plan", "planRenewalAt", "storageUsedBytes", "storageLimitBytes",
+            "preferences", "connectorLink", "connectedApps",
+        ),
+    }
+
+    def app_owned_fields(self, app: str) -> tuple[str, ...]:
+        return self.APP_OWNED_FIELDS.get(app.upper(), ())
+
+    def read_app_item(self, user_id: str, app: str) -> dict[str, Any]:
+        key = app.upper()
+        allowed = self.app_owned_fields(key)
+        if not allowed:
+            raise NotFoundError("This app does not keep its own section.")
+        item = self.table.get_item(Key=self._app_state_key(user_id, key), ConsistentRead=True).get("Item")
+        stored = item.get("state", {}) if item else {}
+        return {field: stored[field] for field in allowed if field in stored}
+
+    def write_app_item(self, user_id: str, app: str, fields: dict[str, Any]) -> dict[str, Any]:
+        key = app.upper()
+        allowed = self.app_owned_fields(key)
+        if not allowed:
+            raise NotFoundError("This app does not keep its own section.")
+        clean = {field: fields[field] for field in allowed if field in fields}
+        if not clean:
+            raise ValueError("No field in that request belongs to this app.")
+        current = self.read_app_item(user_id, key)
+        current.update(clean)
+        self.table.put_item(
+            Item={
+                "PK": f"USER#{user_id}",
+                "SK": f"APP#{key}#STATE",
+                "entity_type": "APP_STATE",
+                "state": current,
+                "updated_at": utc_now(),
+            }
+        )
+        return current
+
+    def revoke_app_sessions(self, user_id: str, app: str) -> int:
+        """Delete every session item this app holds for the person. Returns how many went."""
+        key = app.upper()
+        response = self.table.query(
+            KeyConditionExpression="PK = :pk AND begins_with(SK, :session)",
+            ExpressionAttributeValues={
+                ":pk": f"USER#{user_id}",
+                ":session": f"APP#{key}#SESSION#",
+            },
+            ConsistentRead=True,
+        )
+        removed = 0
+        for item in response.get("Items", []):
+            self.table.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
+            removed += 1
+        return removed
+
+    def profile_for_app(self, user_id: str) -> dict[str, Any]:
+        """What an app may see about a person: the login identity, and nothing else."""
+        profile = self.get_profile(user_id)
+        return {
+            "user_id": profile.get("user_id"),
+            "eyemail_id": profile.get("eyemail_id"),
+            "secondary_email": profile.get("secondary_email"),
+            "created_at": profile.get("created_at"),
+        }
 
     def get_app_box(self, user_id: str, app: str) -> dict[str, Any]:
         box = self._app_box(user_id, app)

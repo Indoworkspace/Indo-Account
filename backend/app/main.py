@@ -39,6 +39,28 @@ from .repository import (
 from .security import challenge_digest, new_otp_code, new_verification_token, otp_digest, token_digest, pkce_challenge
 
 
+def internal_app(request: Request) -> tuple[str, str]:
+    """Server-to-server calls: no person, one shared key, and the kind the caller names."""
+    given = request.headers.get("X-Internal-Key") or ""
+    expected = settings.eyemail_internal_secret
+    if not expected:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Internal calls are not configured.")
+    if not hmac.compare_digest(given, expected):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That key is not accepted.")
+    kind = (request.headers.get("X-Account-Kind") or "personal").strip().lower()
+    if kind not in repository.ACCOUNT_KINDS:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "An account is either personal or business.")
+    return kind, request.headers.get("X-App") or "EYEMAIL"
+
+
+def address_account(address: str, kind: str) -> str:
+    """The address is the identity, so a miss is the one sentence Eyemail expects."""
+    try:
+        return repository.resolve_account(address, kind)
+    except NotFoundError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No mailbox here.") from error
+
+
 def build_repository() -> DynamoAccountRepository:
     resource = boto3.resource("dynamodb", region_name=settings.aws_region)
     business = (
@@ -601,6 +623,45 @@ def enforce_app_rate_limit(request: Request, user_id: str, app: str, *, write: b
         subject_limit=limit,
         ip_limit=max(settings.app_request_limit * 3, 120),
     )
+
+
+@app.get("/api/v1/internal/profile/{address}")
+def internal_profile(address: str, kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]) -> dict[str, Any]:
+    kind, _app = kind_and_app
+    user_id = address_account(address, kind)
+    profile = repository.for_kind(kind).profile_for_app(user_id)
+    profile["kind"] = kind
+    return profile
+
+
+@app.get("/api/v1/internal/apps/eyemail/{address}")
+def internal_app_read(address: str, kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]) -> dict[str, Any]:
+    kind, _app = kind_and_app
+    user_id = address_account(address, kind)
+    return {"user_id": user_id, "kind": kind, "app": repository.for_kind(kind).read_app_item(user_id, "EYEMAIL")}
+
+
+@app.patch("/api/v1/internal/apps/eyemail/{address}")
+def internal_app_write(
+    address: str,
+    payload: dict[str, Any],
+    kind_and_app: Annotated[tuple[str, str], Depends(internal_app)],
+) -> dict[str, Any]:
+    kind, _app = kind_and_app
+    user_id = address_account(address, kind)
+    try:
+        state = repository.for_kind(kind).write_app_item(user_id, "EYEMAIL", payload)
+    except ValueError as error:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    return {"user_id": user_id, "kind": kind, "app": state}
+
+
+@app.delete("/api/v1/internal/apps/eyemail/{address}/sessions")
+@app.delete("/api/v1/internal/apps/eyemail/{address}/sessions/all")
+def internal_app_revoke(address: str, kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]) -> dict[str, Any]:
+    kind, _app = kind_and_app
+    user_id = address_account(address, kind)
+    return {"revoked": repository.for_kind(kind).revoke_app_sessions(user_id, "EYEMAIL")}
 
 
 @app.get("/health")
