@@ -23,6 +23,8 @@ sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+import os as _os_env  # noqa: E402
+_os_env.environ.setdefault("EYEMAIL_INTERNAL_SECRET", "k" * 32)
 from app import main as api  # noqa: E402
 from app.repository import DynamoAccountRepository  # noqa: E402
 from app.security import hash_password  # noqa: E402
@@ -800,6 +802,58 @@ def main() -> int:
         check("a missing table name is refused, not guessed", True)
     check("the personal table still works without a business table",
           unconfigured.resolve_account("asha@eyemail.in", "personal") == "usr_personal")
+
+    print("what eyemail reads and writes")
+    import os as _os
+    _os.environ.setdefault("EYEMAIL_INTERNAL_SECRET", "k" * 32)
+    from app import main as _api
+
+    personal2, business2 = FakeTable(), FakeTable()
+    _api.repository.table = personal2
+    _api.repository.business_table = business2
+    client = TestClient(_api.app)
+    key = _os.environ["EYEMAIL_INTERNAL_SECRET"]
+    personal_headers = {"X-Internal-Key": key, "X-Account-Kind": "personal"}
+    business_headers = {"X-Internal-Key": key, "X-Account-Kind": "business"}
+
+    def seed_account(table, address):
+        lookup = "EYEMAIL" if address.endswith("@eyemail.in") else "EMAIL"
+        table.put_item(Item={"PK": f"USER#{address}", "SK": "PROFILE", "entity_type": "USER_PROFILE",
+                             "user_id": address, "eyemail_id": address, "secondary_email": "r@example.com",
+                             "created_at": "2026-01-01T00:00:00Z"})
+        table.put_item(Item={"PK": f"LOOKUP#{lookup}#{address}", "SK": "USER", "user_id": address})
+
+    seed_account(personal2, "asha@eyemail.in")
+    seed_account(business2, "asha@acme.example")
+    seed_account(personal2, "both@eyemail.in")
+    seed_account(business2, "both@eyemail.in")
+
+    check("a personal address reads back with kind personal",
+          client.get("/api/v1/internal/profile/asha@eyemail.in", headers=personal_headers).json()["kind"] == "personal")
+    check("a business address reads back with kind business",
+          client.get("/api/v1/internal/profile/asha@acme.example", headers=business_headers).json()["kind"] == "business")
+    unknown = client.get("/api/v1/internal/profile/nobody@eyemail.in", headers=personal_headers)
+    check("an address in neither table gets one sentence",
+          unknown.status_code == 404 and unknown.json()["detail"] == "No mailbox here.", str(unknown.json()))
+    wrong = client.get("/api/v1/internal/profile/asha@acme.example", headers=personal_headers)
+    check("the wrong kind is refused with the sentence naming the other table",
+          wrong.status_code == 400 and "business account" in wrong.json()["detail"], str(wrong.json()))
+    check("an address in both tables answers the kind the request named",
+          client.get("/api/v1/internal/profile/both@eyemail.in", headers=business_headers).json()["kind"] == "business")
+    check("a wrong internal key is refused",
+          client.get("/api/v1/internal/profile/asha@eyemail.in",
+                     headers={"X-Internal-Key": "nope"}).status_code == 401)
+
+    written = client.patch("/api/v1/internal/apps/eyemail/asha@eyemail.in", headers=personal_headers,
+                           json={"plan": "paid", "storageUsedBytes": 2048, "connectorLink": "https://mcp.eyemail.in/t",
+                                 "dob": "1990-01-01"})
+    check("eyemail writes its own item", written.status_code == 200 and written.json()["app"]["plan"] == "paid")
+    check("a field that is not eyemail's is dropped", "dob" not in written.json()["app"], str(written.json()["app"]))
+    check("the item reads back what was written",
+          client.get("/api/v1/internal/apps/eyemail/asha@eyemail.in", headers=personal_headers).json()["app"]["storageUsedBytes"] == 2048)
+    check("revoke reports what it removed",
+          "revoked" in client.delete("/api/v1/internal/apps/eyemail/asha@eyemail.in/sessions/all",
+                                     headers=personal_headers).json())
 
     print("cascade")
     repo.delete_account(user_id)
