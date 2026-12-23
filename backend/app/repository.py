@@ -11,6 +11,8 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
+from botocore.exceptions import ClientError
+
 from .security import hash_password, new_session_token, new_verification_token, token_digest, verify_password, pkce_challenge
 
 
@@ -2653,6 +2655,53 @@ class DynamoAccountRepository:
         return self.issue_oauth_token(
             user_id=str(item["user_id"]), client_id=client_id, scope=list(item.get("scope") or [])
         )
+
+    # ------------------------------------------------------- the handoff code
+    #
+    # After a sign in we can hand the person back to the app they came from with a short code in
+    # the URL, and their server swaps it for a token. The code is bound to one app and to the
+    # address it was issued for, it works once, and it lives sixty seconds.
+
+    HANDOFF_TTL_SECONDS = 60
+    HANDOFF_APP = "EYEMAIL"
+
+    def issue_handoff_code(self, user_id: str, app: str) -> str:
+        """One code, for this address, for this app, for sixty seconds."""
+        if app.upper() != self.HANDOFF_APP:
+            raise ValueError("That app does not use a handoff code.")
+        code = new_session_token()
+        now = int(time.time())
+        self.table.put_item(
+            Item={
+                "PK": f"HANDOFF#{token_digest(code)}",
+                "SK": "CODE",
+                "entity_type": "HANDOFF_CODE",
+                "user_id": user_id,
+                "app": app.upper(),
+                "ttl": now + self.HANDOFF_TTL_SECONDS,
+            }
+        )
+        return code
+
+    def consume_handoff_code(self, code: str, app: str) -> dict[str, Any]:
+        """Swap the code for a token. A wrong, used or expired code is refused, never guessed at."""
+        key = {"PK": f"HANDOFF#{token_digest(code)}", "SK": "CODE"}
+        item = self.table.get_item(Key=key, ConsistentRead=True).get("Item")
+        if not item or int(item.get("ttl", 0)) <= int(time.time()):
+            raise AuthenticationError("This code is no longer valid.")
+        if str(item.get("app", "")) != app.upper():
+            raise AuthenticationError("This code is no longer valid.")
+        # single use: it goes before the token is minted, so a race cannot spend it twice
+        try:
+            self.table.delete_item(
+                Key=key,
+                ConditionExpression="attribute_exists(PK)",
+            )
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+                raise AuthenticationError("This code is no longer valid.") from error
+            raise
+        return {"user_id": str(item["user_id"]), "app": str(item["app"])}
 
     def revoke_oauth(self, token: str) -> None:
         """Accept either an access or a refresh token and take both away."""

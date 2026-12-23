@@ -187,6 +187,14 @@ def check(name, condition, extra=""):
         failures.append(name)
 
 
+def _refused_handoff(repo):
+    try:
+        repo.issue_handoff_code("asha@eyemail.in", "EYEBROWSE")
+    except ValueError:
+        return True
+    return False
+
+
 def main() -> int:
     table, repo = build_repo()
     api.repository = repo
@@ -862,6 +870,25 @@ def main() -> int:
     # the internal block swapped in its own tables; put the suite's back before the cascade
     _api.repository.table = table
     _api.repository.business_table = None
+
+    print("handoff code")
+    handoff = repo.issue_handoff_code("asha@eyemail.in", "EYEMAIL")
+    check("a code is issued", bool(handoff) and len(handoff) > 20)
+    swapped = client.post("/api/v1/internal/token", headers=personal_headers,
+                          json={"code": handoff, "client_id": "EYEMAIL"})
+    check("a code swaps for a token",
+          swapped.status_code == 200 and swapped.json()["user_id"] == "asha@eyemail.in",
+          str(swapped.json()))
+    handed = swapped.json().get("access_token", "")
+    check("the token says whose it is",
+          client.get("/api/v1/internal/token", headers={**personal_headers, "Authorization": f"Bearer {handed}"})
+          .json()["user_id"] == "asha@eyemail.in")
+    again = client.post("/api/v1/internal/token", headers=personal_headers,
+                        json={"code": handoff, "client_id": "EYEMAIL"})
+    check("a code cannot be used twice",
+          again.status_code == 400 and again.json()["detail"] == "This code is no longer valid.")
+    check("another app is refused a code",
+          _refused_handoff(repo))
 
     print("cascade")
     repo.delete_account(user_id)

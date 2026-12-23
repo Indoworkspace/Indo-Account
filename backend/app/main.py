@@ -189,6 +189,7 @@ class SignupRequest(BaseModel):
     password: str = Field(min_length=8, max_length=64)
     device: str = Field(default="Web browser", max_length=120)
     kind: str = Field(default="personal", pattern=r"^(personal|business)$")
+    handoff_app: str | None = Field(default=None, max_length=24)
 
     @field_validator("handle")
     @classmethod
@@ -209,6 +210,8 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=64)
     device: str = Field(default="Web browser", max_length=120)
     kind: str = Field(default="personal", pattern=r"^(personal|business)$")
+    # set to an app key when the person should be handed back with a one-time code
+    handoff_app: str | None = Field(default=None, max_length=24)
 
 
 class PasswordResetRequest(BaseModel):
@@ -761,7 +764,16 @@ def signup(payload: SignupRequest) -> dict[str, Any]:
         payload.model_dump(),
         require_email_verification=settings.require_signup_email_otp,
     )
-    return {"token": token, "profile": profile}
+    answer: dict[str, Any] = {"token": token, "profile": profile}
+    if payload.handoff_app:
+        try:
+            answer["code"] = repository.for_kind(payload.kind).issue_handoff_code(
+                str(profile.get("user_id") or profile.get("eyemail_id") or ""),
+                payload.handoff_app,
+            )
+        except ValueError as error:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    return answer
 
 
 @app.post("/api/v1/auth/login")
@@ -783,7 +795,16 @@ def login(payload: LoginRequest, request: Request) -> dict[str, Any]:
             message=f"Your Indo Account was signed in on {payload.device}.",
             preference="signin",
         )
-        return {"token": token, "profile": profile}
+        answer: dict[str, Any] = {"token": token, "profile": profile}
+        if payload.handoff_app:
+            try:
+                answer["code"] = repository.for_kind(payload.kind).issue_handoff_code(
+                    str(profile.get("user_id") or profile.get("eyemail_id") or ""),
+                    payload.handoff_app,
+                )
+            except ValueError as error:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+        return answer
     except AuthenticationRateLimitError as error:
         if error.newly_blocked and error.user_id:
             try:
@@ -1389,7 +1410,51 @@ def oauth_authorize(
     }
 
 
+class HandoffTokenRequest(BaseModel):
+    code: str = Field(min_length=20, max_length=200)
+    client_id: str = Field(min_length=2, max_length=64)
+
+
 @app.post("/api/v1/oauth/token")
+@app.post("/api/v1/internal/token")
+def internal_token(payload: HandoffTokenRequest, kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]) -> dict[str, Any]:
+    """Swap a handoff code for a token. Called by the app's server, never by a browser."""
+    kind, _app = kind_and_app
+    try:
+        record = repository.for_kind(kind).consume_handoff_code(payload.code, payload.client_id)
+    except AuthenticationError as error:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This code is no longer valid.") from error
+    issued = repository.for_kind(kind).issue_oauth_token(
+        user_id=record["user_id"], client_id=payload.client_id, scope=["profile", "email"]
+    )
+    return {
+        "access_token": issued["access_token"],
+        "token_type": "Bearer",
+        "expires_in": issued["expires_in"],
+        "scope": issued["scope"],
+        "user_id": record["user_id"],
+    }
+
+
+@app.get("/api/v1/internal/token")
+def internal_token_check(authorization: Annotated[str | None, Header()] = None,
+                         kind_and_app: Annotated[tuple[str, str], Depends(internal_app)] = (("personal", "EYEMAIL"))) -> dict[str, Any]:
+    """Is the token we hold still good, and whose is it."""
+    kind, _app = kind_and_app
+    token = bearer_token(authorization)
+    try:
+        record = repository.for_kind(kind).oauth_access(token)
+    except AuthenticationError as error:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That token is no longer valid.") from error
+    return {
+        "valid": True,
+        "user_id": record["user_id"],
+        "client_id": record["client_id"],
+        "scope": list(record["scope"]),
+        "expires_in": max(0, int(record["expires_at"]) - int(time.time())),
+    }
+
+
 def oauth_token(payload: OAuthTokenRequest, request: Request) -> dict[str, Any]:
     repository.enforce_public_request_limits(
         "oauth_token",
