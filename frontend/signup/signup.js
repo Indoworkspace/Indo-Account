@@ -1,10 +1,17 @@
 // The only places an app may send a person back to after signing in. A full URL is accepted
 // only when it is on this list, so a crafted link cannot bounce someone to another site.
-const RETURN_URLS=['https://eyemail.indoworkspace.in/personal/mail/','https://eyemail.indoworkspace.in/business/client/mail/'];
+// Where each app may send a person back to, after signing in or creating an account. A full URL
+// is accepted only when it belongs to the app that asked, so one app can never bounce someone to
+// another app's page. Nothing outside this map is ever followed.
+const RETURN_URLS={
+  EYEMAIL:['https://eyemail.indoworkspace.in/personal/mail/','https://eyemail.indoworkspace.in/business/client/mail/']
+};
 const returnTo=()=>{
-  const wanted=new URLSearchParams(location.search).get('next')||'';
-  if(RETURN_URLS.includes(wanted))return wanted;
-  return '';
+  const params=new URLSearchParams(location.search);
+  const wanted=params.get('next')||'';
+  const app=(params.get('app')||'EYEMAIL').toUpperCase();
+  const allowed=RETURN_URLS[app]||[];
+  return allowed.includes(wanted)?wanted:'';
 };
 import {Store} from '../shared/session-store.js?v=20261117-split1';
 
