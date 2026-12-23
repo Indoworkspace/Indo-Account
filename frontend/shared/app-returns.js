@@ -1,20 +1,21 @@
 // Where an app may send a person back to after signing in or creating an account.
 //
-// One file, so sign in and sign up can never disagree. A full URL is accepted only when it
-// belongs to the app that asked, and nothing outside this map is ever followed.
+// One file per app, in ./apps/. Adding an app is a copy of ./apps/_template.js, so the list
+// cannot drift and nothing has to be remembered. A file whose name starts with _ is never read.
 //
-// Adding an app later: give it its own line. The panel never uses this list - it always opens
-// management/.
+// The panel does not use this list - it always opens management/.
 
-export const APP_RETURNS = {
-  EYEMAIL: [
-    'https://eyemail.indoworkspace.in/personal/mail/',
-    'https://eyemail.indoworkspace.in/business/client/mail/',
-  ],
-};
+import { APP as EYEMAIL } from './apps/eyemail.js?v=2026face1';
+
+const APPS = [EYEMAIL];
+
+const BY_KEY = Object.fromEntries(APPS.map((app) => [app.key.toUpperCase(), app]));
+
+export const APP_RETURNS = Object.fromEntries(APPS.map((app) => [app.key.toUpperCase(), app.returns]));
 
 export function returnUrl(app, wanted) {
-  const allowed = APP_RETURNS[(app || 'EYEMAIL').toUpperCase()] || [];
+  const entry = BY_KEY[(app || 'EYEMAIL').toUpperCase()];
+  const allowed = entry ? entry.returns : [];
   return allowed.includes(wanted || '') ? wanted : '';
 }
 
