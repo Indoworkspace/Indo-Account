@@ -955,3 +955,80 @@ th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: u
   .help-search, .account-search, .connection-search { max-width: none; }
   .delivery-card, .session-row, .connect-row, .app-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- the auth pages, split the way the mail app does it ---------- */
+
+/* Desktop: a navy panel on the left, the form on the right, the whole page filled.
+   Phone: the panel goes away and the card stands alone, as before. */
+
+.auth-aside { display: none; }
+
+@media (min-width: 900px) {
+  body.auth-page {
+    display: grid;
+    grid-template-columns: minmax(340px, 42%) minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--paper);
+  }
+  body.auth-page > .site-footer, body.auth-page > footer { grid-column: 1 / -1; }
+
+  .auth-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    padding: 40px 42px 34px;
+    background:
+      radial-gradient(720px 520px at 8% -10%, rgba(255, 255, 255, .14), transparent 60%),
+      linear-gradient(160deg, #144aa0, #1a63d8 55%, #144aa0);
+    color: #fff;
+  }
+  .auth-aside-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+  .auth-aside-brand .mark { width: 30px; height: 30px; object-fit: contain; filter: brightness(0) invert(1); }
+  .auth-aside-copy { margin-top: auto; }
+  .auth-aside-copy h2 { font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; letter-spacing: -.02em; color: #fff; margin: 0 0 12px; }
+  .auth-aside-copy p { margin: 0; color: rgba(255, 255, 255, .82); font-size: 14.5px; line-height: 1.55; max-width: 34ch; }
+  .auth-aside-points { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+  .auth-aside-points li { position: relative; padding-left: 26px; color: rgba(255, 255, 255, .9); font-size: 13.5px; line-height: 1.45; }
+  .auth-aside-points li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, .22);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+  }
+  .auth-aside-points li::after {
+    content: "";
+    position: absolute;
+    left: 4.5px;
+    top: 7px;
+    width: 6px;
+    height: 3px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(-45deg);
+  }
+  .auth-aside-foot { margin: auto 0 0; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+
+  .auth-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 28px;
+    background: var(--paper);
+  }
+  .auth-wrap .card {
+    width: 100%;
+    max-width: 430px;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .auth-head .brand { display: none; }
+}
