@@ -35,11 +35,11 @@ const localDisconnectApp=BaseStore.disconnectApp.bind(BaseStore);
 const localReconnectApp=BaseStore.reconnectApp.bind(BaseStore);
 
 Store.init=()=>{localInit();const current=activeUser(read());if(Api.hasSession())return current||null;if(current?.remote_managed){clearBrowserSession();return null}return localCurrent()};
-Store.create=async(input,handoffApp)=>mirrorRemote(await Api.signup(input,handoffApp));
+Store.create=async(input,handoffApp)=>{const answer=await Api.signup(input,handoffApp);mirrorRemote(answer.profile||answer);return answer};
 Store.checkIndoId=handle=>Api.checkIndoId(handle);
 Store.requestSignupOtp=email=>Api.requestSignupOtp(email);
 Store.verifySignupOtp=(email,code)=>Api.verifySignupOtp(email,code);
-Store.login=async(identifier,password,handoffApp)=>mirrorRemote(await Api.login(identifier,password,handoffApp));
+Store.login=async(identifier,password,handoffApp)=>{const answer=await Api.login(identifier,password,handoffApp);mirrorRemote(answer.profile||answer);return answer};
 Store.current=()=>{const current=activeUser(read());if(Api.hasSession())return current||null;if(current?.remote_managed){clearBrowserSession();return null}return localCurrent()};
 Store.refresh=async()=>{if(!Api.hasSession())return Store.current();return mirrorRemote(await Api.me())};
 Store.signout=async()=>{try{if(Api.hasSession())await Api.logout()}catch(error){}finally{clearBrowserSession()}};

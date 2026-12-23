@@ -59,7 +59,6 @@ export const Api={
   requestPasswordReset:identifier=>request('/api/v1/auth/password-reset/request',{method:'POST',authenticated:false,body:{identifier}}),
   verifyPasswordReset:(identifier,code)=>request('/api/v1/auth/password-reset/verify',{method:'POST',authenticated:false,body:{identifier,code}}),
   completePasswordReset:(resetToken,newPassword)=>request('/api/v1/auth/password-reset/complete',{method:'POST',authenticated:false,body:{reset_token:resetToken,new_password:newPassword}}),
-  signup:input=>request('/api/v1/auth/signup',{method:'POST',authenticated:false,body:{...input,device:device()}}).then(remember),
   login:(identifier,password,handoffApp)=>request('/api/v1/auth/login',{method:'POST',authenticated:false,body:{identifier,password,device:device(),...(handoffApp?{handoff_app:handoffApp}:{})}}).then((answer)=>{remember(answer);return answer}),
   signup:(body,handoffApp)=>request('/api/v1/auth/signup',{method:'POST',authenticated:false,body:{...body,...(handoffApp?{handoff_app:handoffApp}:{})}}).then((answer)=>{remember(answer);return answer}),
   logout:async()=>{try{if(token())await request('/api/v1/auth/logout',{method:'POST',keepalive:true})}finally{dropSession()}},
