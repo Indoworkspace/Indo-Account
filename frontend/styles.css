@@ -1209,3 +1209,19 @@ body.auth-page footer { color: #6f7f95; border-color: rgba(255, 255, 255, .08); 
     }
   }
 }
+
+/* ---------- the two step buttons, in the app's own colour ---------- */
+
+body.auth-page .signup-actions .secondary,
+body.auth-page .reset-actions .secondary {
+  background: linear-gradient(180deg, #5a5ad0, #3b3b98);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(59, 59, 152, .26), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+body.auth-page .signup-actions .secondary:hover,
+body.auth-page .reset-actions .secondary:hover {
+  filter: brightness(1.06);
+  color: #ffffff;
+}
