@@ -75,7 +75,7 @@ export function appPage(key,label,options={}){
     const preferences=Object.entries(box.preferences||{}).map(([name,value])=>`${name.replaceAll('_',' ')}: ${value}`).join(' · ');
 
     setup('apps-data',`
-      <a class="secondary page-back" href="../index.html">← All apps</a>
+      <a class="secondary page-back" href="../">← All apps</a>
       <h1 class="app-title">        ${markFor(label)}<span class="app-title-text">${esc(label)}</span> <span class="badge">${esc(status)}</span></h1>
       <p class="lead">Access and the data this app keeps in your Indo Account.</p>
       ${options.extra||''}
@@ -156,9 +156,9 @@ export function appPage(key,label,options={}){
     // Adopt the handed identity before any setup() call: setup() sends the browser
     // to the sign-in page when it finds no local user, and a fresh WebView has none.
     await adoptHandedIdentity();
-    setup('apps-data',`<a class="secondary page-back" href="../index.html">← All apps</a><h1 class="app-title">${key==='SANKALPA'?`<img class="app-title-mark" src="../../../assets/branding/sankalp-mark-256.png" alt="">`:""}${esc(label)}</h1><p class="lead">Loading app data…</p>`,'../../');
+    setup('apps-data',`<a class="secondary page-back" href="../">← All apps</a><h1 class="app-title">${key==='SANKALPA'?`<img class="app-title-mark" src="../../../assets/branding/sankalp-mark-256.png" alt="">`:""}${esc(label)}</h1><p class="lead">Loading app data…</p>`,'../../');
     try{box=await Api.getApp(key);paint()}
-    catch(error){setup('apps-data',`<a class="secondary page-back" href="../index.html">← All apps</a><h1>${esc(label)}</h1><p class="form-note">${esc(error.message)}</p>`,'../../')}
+    catch(error){setup('apps-data',`<a class="secondary page-back" href="../">← All apps</a><h1>${esc(label)}</h1><p class="form-note">${esc(error.message)}</p>`,'../../')}
   }
 
   load();

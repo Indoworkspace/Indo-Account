@@ -2,7 +2,7 @@ import {setup,user,Store,esc,$,toast,modal} from '../shared/layout.js?v=20261117
 import {icon as iconSvg} from '../../shared/icons.js?v=20261117-split1';
 import {Api} from '../../shared/api-client.js?v=20261117-split1';
 
-const signInPage='../../login/index.html';
+const signInPage='../../login/';
 const appNames={SANKALPA:'Sankalp',EYESEARCH:'Eyesearch',EYEBROWSE:'Eyebrowse'};
 
 function render(){

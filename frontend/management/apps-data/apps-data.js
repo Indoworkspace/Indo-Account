@@ -3,10 +3,10 @@ import {icon as iconSvg} from '../../shared/icons.js?v=20261117-split1';
 import {Api} from '../../shared/api-client.js?v=20261117-split1';
 
 const apps=[
-  ['SANKALPA','Sankalp','AI Assistant','sankalp/index.html','','Chat history, saved items and AI memory.'],
-  ['EYESEARCH','Eyesearch','Search Engine','eyesearch/index.html','eye','Search history, saved results and search settings.'],
-  ['EYEBROWSE','Eyebrowse','Browser','eyebrowse/index.html','browse','Browsing history, bookmarks and browser preferences.'],
-  ['EYEMAIL','Eyemail','Mail','eyemail/index.html','mail','Your @eyemail.in mailbox, storage and mail settings.']
+  ['SANKALPA','Sankalp','AI Assistant','sankalp/','','Chat history, saved items and AI memory.'],
+  ['EYESEARCH','Eyesearch','Search Engine','eyesearch/','eye','Search history, saved results and search settings.'],
+  ['EYEBROWSE','Eyebrowse','Browser','eyebrowse/','browse','Browsing history, bookmarks and browser preferences.'],
+  ['EYEMAIL','Eyemail','Mail','eyemail/','mail','Your @eyemail.in mailbox, storage and mail settings.']
 ];
 
 const state=box=>box.connected?'Connected':box.status==='Paused'?'Paused':'Not connected';

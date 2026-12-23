@@ -10,8 +10,9 @@
 // and hash kept. Nothing else lives at the repository root.
 (function () {
   var path = location.pathname.replace(/^\/Indo-Account/, "").replace(/^\/+/, "");
-  var target = "frontend/" + (path || "index.html");
-  if (target.slice(-1) === "/") target += "index.html";
+  var target = "frontend/" + (path || "");
+  // A folder, never a file name in the address bar.
+  if (target.slice(-1) !== "/") target += "/";
   location.replace("/Indo-Account/" + target + location.search + location.hash);
 })();
 </script>

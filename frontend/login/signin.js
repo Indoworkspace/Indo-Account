@@ -3,7 +3,7 @@ import {Store} from '../shared/session-store.js?v=20261117-split1';import {Api} 
 // Only a fixed set of destinations is allowed, so this can never be used as an open redirect.
 const nextPage=()=>{
   const wanted=new URLSearchParams(location.search).get('next');
-  return wanted==='mail'?'../management/apps-data/eyemail/index.html?open=mail':'../management/index.html';
+  return wanted==='mail'?'../management/apps-data/eyemail/?open=mail':'../management/';
 };
 const $=s=>document.querySelector(s),form=$('#signin-form'),submit=$('#signin-button');$('#toggle-password').onclick=()=>{const p=$('#password'),button=$('#toggle-password'),hidden=p.type==='password';p.type=hidden?'text':'password';button.setAttribute('aria-label',hidden?'Hide password':'Show password');button.title=hidden?'Hide password':'Show password'};
 if(new URLSearchParams(location.search).get('reset')==='success'){const message=$('#message');message.className='success';message.textContent='Password updated. Sign in with your new password.';history.replaceState({},'',location.pathname)}

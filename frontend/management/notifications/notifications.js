@@ -15,7 +15,7 @@ function render(){
   setup('notifications',`<h1>Notifications</h1><p class="lead">Control account alerts and optional updates in one place.</p>
   
   <section class="notification-section"><div class="section-heading"><div><h2>Your notification choices</h2><p>Changes are saved immediately across your Indo Account.</p></div><div class="bulk-actions"><button class="secondary" id="enable-optional" type="button">Turn on all</button><button class="secondary" id="disable-optional" type="button">Turn off optional</button></div></div><article class="notification-card">${optional.map(row).join('')}</article></section>
-  <section class="notification-section"><div class="section-heading"><div><h2>Delivery destination</h2><p>Account notifications currently use your verified recovery email.</p></div></div><article class="delivery-card"><span class="delivery-icon">@</span><div><b>${u.secondary_email||'No recovery email added'}</b><p>${u.secondary_email_verified?'Verified and ready for delivery.':'Verify your recovery email in Personal info.'}</p></div><a class="secondary" href="../personal-info/index.html">Manage</a></article></section>`);
+  <section class="notification-section"><div class="section-heading"><div><h2>Delivery destination</h2><p>Account notifications currently use your verified recovery email.</p></div></div><article class="delivery-card"><span class="delivery-icon">@</span><div><b>${u.secondary_email||'No recovery email added'}</b><p>${u.secondary_email_verified?'Verified and ready for delivery.':'Verify your recovery email in Personal info.'}</p></div><a class="secondary" href="../personal-info/">Manage</a></article></section>`);
 
   const style=document.createElement('style');
   style.textContent=`
