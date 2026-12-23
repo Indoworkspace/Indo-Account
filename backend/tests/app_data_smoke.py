@@ -859,6 +859,10 @@ def main() -> int:
           "revoked" in client.delete("/api/v1/internal/apps/eyemail/asha@eyemail.in/sessions/all",
                                      headers=personal_headers).json())
 
+    # the internal block swapped in its own tables; put the suite's back before the cascade
+    _api.repository.table = table
+    _api.repository.business_table = None
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]
