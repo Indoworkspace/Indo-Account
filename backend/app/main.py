@@ -22,6 +22,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from .switchboard import policy as app_policy
 from .config import settings
 from .emailer import EmailConfigurationError, EmailDeliveryError, EyemailSender
+from .app_hooks import APP_DELETE_HOOKS, AppHookSender
 from .repository import (
     AppPausedError,
     AuthenticationError,
@@ -86,6 +87,11 @@ def build_repository() -> DynamoAccountRepository:
 repository = build_repository()
 # Eyemail is the only mail transport. It stores internal mail in Firestore and relays
 # external mail itself, so this service no longer talks to SES at all.
+app_hooks = AppHookSender(
+    settings.eyemail_backend_url,
+    secret=settings.eyemail_internal_secret,
+    timeout=settings.eyemail_timeout_seconds,
+)
 email_sender = EyemailSender(
     settings.eyemail_backend_url,
     secret=settings.eyemail_internal_secret,
@@ -1271,6 +1277,10 @@ def delete_me(
         message="Your Indo Account, sessions, lookup records, and account data were permanently deleted.",
         preference=None,
     )
+    # Every app that keeps data of its own is told, so nothing is left behind.
+    address = str(state.get("eyemail_id") or user_id)
+    for app_key in APP_DELETE_HOOKS:
+        app_hooks.account_deleted(address, app=app_key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

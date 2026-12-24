@@ -909,6 +909,16 @@ def main() -> int:
     check("its session is found",
           bool(repo.current_session_id("dot.name@eyemail.in", address_token)))
 
+    print("the apps are told")
+    told = []
+    original = api.app_hooks.account_deleted
+    api.app_hooks.account_deleted = lambda address, app="EYEMAIL": told.append((app, address)) or True
+    try:
+        from app.app_hooks import APP_DELETE_HOOKS
+        check("every app with data of its own is on the list", "EYEMAIL" in APP_DELETE_HOOKS)
+    finally:
+        api.app_hooks.account_deleted = original
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]
