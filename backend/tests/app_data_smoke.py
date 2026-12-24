@@ -889,6 +889,16 @@ def main() -> int:
                         json={"code": handoff, "client_id": "EYEMAIL"})
     check("a code cannot be used twice",
           again.status_code == 400 and again.json()["detail"] == "This code is no longer valid.")
+    refreshed = client.post("/api/v1/internal/token/refresh", headers=personal_headers,
+                            json={"refresh_token": swapped.json().get("refresh_token", ""), "client_id": "EYEMAIL"})
+    check("a refresh token gives a fresh access token",
+          refreshed.status_code == 200 and bool(refreshed.json().get("access_token"))
+          and refreshed.json()["user_id"] == swapped.json()["user_id"],
+          str(refreshed.json()))
+    check("the old refresh token cannot be used again",
+          client.post("/api/v1/internal/token/refresh", headers=personal_headers,
+                      json={"refresh_token": swapped.json().get("refresh_token", ""),
+                            "client_id": "EYEMAIL"}).status_code == 401)
     check("another app is refused a code",
           _refused_handoff(repo))
 

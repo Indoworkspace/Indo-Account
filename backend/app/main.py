@@ -1447,12 +1447,46 @@ def internal_token(payload: HandoffTokenRequest, kind_and_app: Annotated[tuple[s
         profile = {}
     return {
         "access_token": issued["access_token"],
+        "refresh_token": issued["refresh_token"],
         "token_type": "Bearer",
         "expires_in": issued["expires_in"],
         "scope": issued["scope"],
         "user_id": record["user_id"],
         # the address itself, because a mailbox is keyed by it
         "eyemail_id": profile.get("eyemail_id") or record.get("eyemail_id"),
+        "full_name": profile.get("full_name"),
+    }
+
+
+class HandoffRefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=20, max_length=200)
+    client_id: str = Field(min_length=2, max_length=64)
+
+
+@app.post("/api/v1/internal/token/refresh")
+def internal_token_refresh(
+    payload: HandoffRefreshRequest,
+    kind_and_app: Annotated[tuple[str, str], Depends(internal_app)],
+) -> dict[str, Any]:
+    """A fresh access token from the refresh token, for an app's own server."""
+    kind, _app = kind_and_app
+    try:
+        issued = repository.for_kind(kind).refresh_oauth_token(payload.refresh_token, payload.client_id)
+        record = repository.for_kind(kind).oauth_access(issued["access_token"])
+    except AuthenticationError as error:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That sign-in has expired. Sign in again.") from error
+    try:
+        profile = repository.for_kind(kind).get_profile(str(record["user_id"]))
+    except NotFoundError:
+        profile = {}
+    return {
+        "access_token": issued["access_token"],
+        "refresh_token": issued["refresh_token"],
+        "token_type": "Bearer",
+        "expires_in": issued["expires_in"],
+        "scope": issued["scope"],
+        "user_id": record["user_id"],
+        "eyemail_id": profile.get("eyemail_id"),
         "full_name": profile.get("full_name"),
     }
 
