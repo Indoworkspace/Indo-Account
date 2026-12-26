@@ -1035,6 +1035,9 @@ body.auth-page .lead,
 body.auth-page .step { color: #8593a8; }
 body.auth-page .progress,
 body.auth-page .step-bar { background: rgba(255, 255, 255, .12); }
+/* the signup step bars: dim on dark, so the filled one stands out */
+body.auth-page .step span { background: rgba(255, 255, 255, .14); }
+body.auth-page .step span.active { background: linear-gradient(180deg, #5a5ad0, #3b3b98); }
 body.auth-page .progress span,
 body.auth-page .step-bar span { background: linear-gradient(180deg, #5a5ad0, #3b3b98); }
 body.auth-page .brand { color: #e8edf5; }
