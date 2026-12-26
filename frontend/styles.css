@@ -624,11 +624,19 @@ body.auth-page .field select {
 .app-title-text b { display: block; font-size: 15px; }
 .app-title-text small { display: block; color: var(--quiet); font-size: 12px; }
 .app-list { display: grid; gap: 12px; }
-.app-group-head, .group-title, .sessions-title, .connect-heading {
+.app-group-head, .group-title, .sessions-title {
   display: flex; align-items: center; justify-content: space-between;
   margin: 22px 0 10px; font-size: 13px; font-weight: 700;
   letter-spacing: .06em; text-transform: uppercase; color: var(--quiet);
 }
+
+/* The Indo Connect page header: a real page title, not a small section label. */
+.connect-heading {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  margin: 6px 0 16px; flex-wrap: wrap;
+}
+.connect-heading h1 { margin: 0 0 4px; }
+.connect-heading .lead { margin: 0; }
 .app-signout { border: 0; background: transparent; color: var(--danger); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .app-all { color: var(--brand); font-size: 12.5px; font-weight: 700; }
 
