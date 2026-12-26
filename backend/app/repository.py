@@ -1081,7 +1081,12 @@ class DynamoAccountRepository:
                 Key=self._profile_key(owner), ConsistentRead=True
             ).get("Item") if owner else None
             if owner_profile:
-                raise ConflictError("This Indo ID, email, or mobile number is already registered.")
+                # Name the field that is taken, so the person knows what to change.
+                raise ConflictError({
+                    "EYEMAIL": "This Eyemail address is already taken. Choose another one.",
+                    "EMAIL": "This recovery email is already used by another account.",
+                    "PHONE": "This mobile number is already used by another account.",
+                }[kind])
             self.table.delete_item(Key=self._lookup_key(kind, value))
 
         profile = {

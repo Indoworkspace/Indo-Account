@@ -935,6 +935,20 @@ def main() -> int:
                               "user_id": "real@eyemail.in", "eyemail_id": "real@eyemail.in"})
     check("a real account reads as taken", repo.indo_id_available("real") is False)
 
+    print("a clash says which field")
+    repo.table.put_item(Item={**repo._profile_key("other@eyemail.in"), "entity_type": "USER_PROFILE",
+                              "user_id": "other@eyemail.in", "eyemail_id": "other@eyemail.in"})
+    repo.table.put_item(Item={**repo._lookup_key("PHONE", "9000000001"),
+                              "entity_type": "IDENTITY_LOOKUP", "user_id": "other@eyemail.in"})
+    try:
+        repo.create_account({"handle": "clashy", "full_name": "C", "secondary_email": "c@example.com",
+                             "phone": "9000000001", "password": "Secret123!", "dob": "2000-01-01",
+                             "gender": "Male", "language": "en"}, require_email_verification=False)
+        said = ""
+    except Exception as error:
+        said = str(error)
+    check("the message names the mobile number", "mobile number" in said, said)
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]
