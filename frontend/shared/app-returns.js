@@ -13,10 +13,13 @@ const BY_KEY = Object.fromEntries(APPS.map((app) => [app.key.toUpperCase(), app]
 
 export const APP_RETURNS = Object.fromEntries(APPS.map((app) => [app.key.toUpperCase(), app.returns]));
 
+const same = (a, b) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
+
 export function returnUrl(app, wanted) {
   const entry = BY_KEY[(app || 'EYEMAIL').toUpperCase()];
   const allowed = entry ? entry.returns : [];
-  return allowed.includes(wanted || '') ? wanted : '';
+  const match = allowed.find((url) => same(url, wanted || ''));
+  return match ? wanted : '';
 }
 
 export function returnTo() {

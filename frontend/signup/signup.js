@@ -1,6 +1,6 @@
 // The only places an app may send a person back to after signing in. A full URL is accepted
 // only when it is on this list, so a crafted link cannot bounce someone to another site.
-import {returnTo} from '../shared/app-returns.js?v=2026handoff1';
+import {returnTo} from '../shared/app-returns.js?v=2026slash1';
 import {Store} from '../shared/session-store.js?v=2026handoff1';
 
 Store.init();

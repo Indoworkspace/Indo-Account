@@ -1,4 +1,4 @@
-import {returnTo} from '../shared/app-returns.js?v=2026handoff1';
+import {returnTo} from '../shared/app-returns.js?v=2026slash1';
 
 // The app that asked for this sign in gets a one-time code on the way back.
 const withCode=(target,code)=>{
