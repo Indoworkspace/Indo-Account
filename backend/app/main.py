@@ -656,34 +656,47 @@ def internal_profile(address: str, kind_and_app: Annotated[tuple[str, str], Depe
     return profile
 
 
-@app.get("/api/v1/internal/apps/eyemail/{address}")
-def internal_app_read(address: str, kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]) -> dict[str, Any]:
+def _app_key(app: str) -> str:
+    """One app name for the path: eyemail -> EYEMAIL, ondrive -> ONDRIVE."""
+    return app.strip().upper()
+
+
+@app.get("/api/v1/internal/apps/{app}/{address}")
+def internal_app_read(
+    app: str, address: str, kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]
+) -> dict[str, Any]:
     kind, _app = kind_and_app
+    key = _app_key(app)
     user_id = address_account(address, kind)
-    return {"user_id": user_id, "kind": kind, "app": repository.for_kind(kind).read_app_item(user_id, "EYEMAIL")}
+    return {"user_id": user_id, "kind": kind, "app": repository.for_kind(kind).read_app_item(user_id, key)}
 
 
-@app.patch("/api/v1/internal/apps/eyemail/{address}")
+@app.patch("/api/v1/internal/apps/{app}/{address}")
 def internal_app_write(
+    app: str,
     address: str,
     payload: dict[str, Any],
     kind_and_app: Annotated[tuple[str, str], Depends(internal_app)],
 ) -> dict[str, Any]:
     kind, _app = kind_and_app
+    key = _app_key(app)
     user_id = address_account(address, kind)
     try:
-        state = repository.for_kind(kind).write_app_item(user_id, "EYEMAIL", payload)
+        state = repository.for_kind(kind).write_app_item(user_id, key, payload)
     except ValueError as error:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
     return {"user_id": user_id, "kind": kind, "app": state}
 
 
-@app.delete("/api/v1/internal/apps/eyemail/{address}/sessions")
-@app.delete("/api/v1/internal/apps/eyemail/{address}/sessions/all")
-def internal_app_revoke(address: str, kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]) -> dict[str, Any]:
+@app.delete("/api/v1/internal/apps/{app}/{address}/sessions")
+@app.delete("/api/v1/internal/apps/{app}/{address}/sessions/all")
+def internal_app_revoke(
+    app: str, address: str, kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]
+) -> dict[str, Any]:
     kind, _app = kind_and_app
+    key = _app_key(app)
     user_id = address_account(address, kind)
-    return {"revoked": repository.for_kind(kind).revoke_app_sessions(user_id, "EYEMAIL")}
+    return {"revoked": repository.for_kind(kind).revoke_app_sessions(user_id, key)}
 
 
 @app.get("/health")

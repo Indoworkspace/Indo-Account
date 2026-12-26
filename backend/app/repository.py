@@ -92,6 +92,7 @@ class DynamoAccountRepository:
         "EYESEARCH": {"name": "Eyesearch Search Engine", "status": "Active", "connected": False, "plan": "Not connected", "quota": "No usage yet", "renewal": "—", "last_used": "Not yet used", "data": {"history": [], "saved": [], "preferences": {}}},
         "EYEBROWSE": {"name": "Eyebrowse Browser", "status": "Active", "connected": False, "plan": "Not connected", "quota": "No usage yet", "renewal": "—", "last_used": "Not yet used", "data": {"history": [], "saved": [], "preferences": {}}},
         "EYEMAIL": {"name": "Eyemail", "status": "Active", "connected": False, "plan": "Not connected", "quota": "No usage yet", "renewal": "—", "last_used": "Not yet used", "data": {"preferences": {}}},
+        "ONDRIVE": {"name": "OnDrive", "status": "Active", "connected": False, "plan": "Not connected", "quota": "No usage yet", "renewal": "—", "last_used": "Not yet used", "data": {"preferences": {}}},
     }
 
     # The two halves of the account system. A request names one and never the other.
@@ -2695,11 +2696,12 @@ class DynamoAccountRepository:
     # address it was issued for, it works once, and it lives sixty seconds.
 
     HANDOFF_TTL_SECONDS = 60
-    HANDOFF_APP = "EYEMAIL"
+    # The apps that hand a person back with a code. One more app is one more name here.
+    HANDOFF_APPS = ("EYEMAIL", "ONDRIVE")
 
     def issue_handoff_code(self, user_id: str, app: str, address: str = "") -> str:
         """One code, for this address, for this app, for sixty seconds."""
-        if app.upper() != self.HANDOFF_APP:
+        if app.upper() not in self.HANDOFF_APPS:
             raise ValueError("That app does not use a handoff code.")
         code = new_session_token()
         now = int(time.time())
@@ -2764,6 +2766,10 @@ class DynamoAccountRepository:
 
     APP_OWNED_FIELDS = {
         "EYEMAIL": (
+            "status", "plan", "planRenewalAt", "storageUsedBytes", "storageLimitBytes",
+            "preferences", "connectorLink", "connectedApps",
+        ),
+        "ONDRIVE": (
             "status", "plan", "planRenewalAt", "storageUsedBytes", "storageLimitBytes",
             "preferences", "connectorLink", "connectedApps",
         ),

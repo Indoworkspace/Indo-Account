@@ -1,4 +1,4 @@
-import {returnTo} from '../shared/app-returns.js?v=2026slash1';
+import {appKey, returnTo} from '../shared/app-returns.js?v=2026ondrive1';
 
 // The app that asked for this sign in gets a one-time code on the way back.
 const withCode=(target,code)=>{
@@ -52,4 +52,4 @@ form.addEventListener('input',()=>{const message=$('#message');if(message.classL
 const handoff=()=>{const params=new URLSearchParams(location.search),app=(params.get('app')||'').toUpperCase(),redirect=params.get('redirect')||'',challenge=params.get('code_challenge')||'';if(!['SANKALPA','EYESEARCH','EYEBROWSE'].includes(app)||!redirect||!challenge)return null;return{app,redirect,code_challenge:challenge,state:params.get('state')||''}};
 const pending=handoff();
 if(pending){const note=$('#message');note.className='success';note.textContent=`Sign in to continue to ${pending.app==='EYEBROWSE'?'Eyebrowse':pending.app==='EYESEARCH'?'Eyesearch':'Sankalp'}.`}
-form.onsubmit=async event=>{event.preventDefault();const message=$('#message');submit.disabled=true;submit.textContent='Signing in…';form.setAttribute('aria-busy','true');try{const away=returnTo();const answer=await Store.login($('#identifier').value,$('#password').value,away?'EYEMAIL':'');if(pending){submit.textContent='Returning to the app…';const result=await Api.authorizeApp(pending.app,pending);returnToApp(result.redirect_url,pending.app);return}submit.textContent='Opening account…';location.replace(withCode(nextPage(),answer&&answer.code))}catch(error){message.className='error';message.textContent=error.message;submit.disabled=false;submit.textContent='Sign in';form.removeAttribute('aria-busy')}};
+form.onsubmit=async event=>{event.preventDefault();const message=$('#message');submit.disabled=true;submit.textContent='Signing in…';form.setAttribute('aria-busy','true');try{const away=returnTo();const answer=await Store.login($('#identifier').value,$('#password').value,away?appKey():'');if(pending){submit.textContent='Returning to the app…';const result=await Api.authorizeApp(pending.app,pending);returnToApp(result.redirect_url,pending.app);return}submit.textContent='Opening account…';location.replace(withCode(nextPage(),answer&&answer.code))}catch(error){message.className='error';message.textContent=error.message;submit.disabled=false;submit.textContent='Sign in';form.removeAttribute('aria-busy')}};

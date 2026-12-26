@@ -228,7 +228,7 @@ def main() -> int:
     r = client.get("/api/v1/me/apps", headers=user_headers)
     check("list apps 200", r.status_code == 200, r.text)
     apps = r.json()["apps"]
-    check("four app boxes", len(apps) == 4, str([a["key"] for a in apps]))
+    check("five app boxes", len(apps) == 5, str([a["key"] for a in apps]))
     check("eyemail slot is present", any(a["key"] == "EYEMAIL" for a in apps))
     check("nothing connected yet", all(a["connected"] is False for a in apps))
 
@@ -704,7 +704,7 @@ def main() -> int:
     print("one rules file per app")
     from app.switchboard import policy as app_policy
     check("every app has its own folder under personal",
-          set(app_policy.POLICIES["personal"]) == {"SANKALPA", "EYESEARCH", "EYEBROWSE", "EYEMAIL"},
+          set(app_policy.POLICIES["personal"]) == {"SANKALPA", "EYESEARCH", "EYEBROWSE", "EYEMAIL", "ONDRIVE"},
           str(sorted(app_policy.POLICIES["personal"])))
     check("the business side exists but holds nothing yet",
           app_policy.POLICIES["business"] == {}, str(app_policy.POLICIES["business"]))
@@ -724,10 +724,10 @@ def main() -> int:
         check("an unknown app is refused, not guessed", False, "returned a policy")
     except KeyError:
         check("an unknown app is refused, not guessed", True)
-    check("the developer view lists every app", len(app_policy.summary()) == 4)
+    check("the developer view lists every app", len(app_policy.summary()) == 5)
 
     from app import developer
-    check("the developer side sees the same catalogue", len(developer.catalogue()) == 4)
+    check("the developer side sees the same catalogue", len(developer.catalogue()) == 5)
     check("a client may only ask for what its file allows", developer.allowed_scopes("eyebrowse") == ("profile", "email"))
     check("an unknown client gets no scopes at all", developer.allowed_scopes("who-is-this") == ())
     check("a plain http redirect is a problem", developer.check_registration(["http://x.example/cb"], ["profile"]) != [])
@@ -866,6 +866,19 @@ def main() -> int:
     check("revoke reports what it removed",
           "revoked" in client.delete("/api/v1/internal/apps/eyemail/asha@eyemail.in/sessions/all",
                                      headers=personal_headers).json())
+
+    print("ondrive keeps its own section")
+    eyemail_before = client.get("/api/v1/internal/apps/eyemail/asha@eyemail.in", headers=personal_headers).json().get("app")
+    od = client.patch("/api/v1/internal/apps/ondrive/asha@eyemail.in", headers=personal_headers,
+                      json={"plan": "paid", "storageUsedBytes": 1024, "storageLimitBytes": 10737418240,
+                            "dob": "1990-01-01"})
+    check("ondrive writes its own item", od.status_code == 200 and od.json()["app"]["plan"] == "paid",
+          str(od.json()))
+    check("a field that is not ondrive's is dropped", "dob" not in (od.json().get("app") or {}))
+    eyemail_after = client.get("/api/v1/internal/apps/eyemail/asha@eyemail.in", headers=personal_headers).json().get("app")
+    check("eyemail's section is untouched", eyemail_after == eyemail_before, str(eyemail_after))
+    check("an app with no section is refused",
+          client.get("/api/v1/internal/apps/nope/asha@eyemail.in", headers=personal_headers).status_code == 404)
 
     # the internal block swapped in its own tables; put the suite's back before the cascade
     _api.repository.table = table

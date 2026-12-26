@@ -6,8 +6,9 @@
 // The panel does not use this list - it always opens management/.
 
 import { APP as EYEMAIL } from './apps/eyemail.js?v=2026face1';
+import { APP as ONDRIVE } from './apps/ondrive.js?v=2026face1';
 
-const APPS = [EYEMAIL];
+const APPS = [EYEMAIL, ONDRIVE];
 
 const BY_KEY = Object.fromEntries(APPS.map((app) => [app.key.toUpperCase(), app]));
 
@@ -20,6 +21,12 @@ export function returnUrl(app, wanted) {
   const allowed = entry ? entry.returns : [];
   const match = allowed.find((url) => same(url, wanted || ''));
   return match ? wanted : '';
+}
+
+// Which app is asking, from the address: ?app=ONDRIVE. Eyemail when nothing is said.
+export function appKey() {
+  const params = new URLSearchParams(location.search);
+  return (params.get('app') || 'EYEMAIL').toUpperCase();
 }
 
 export function returnTo() {
