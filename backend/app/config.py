@@ -18,7 +18,7 @@ def _enabled(name: str, default: str = "false") -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    table_name: str = os.getenv("PERSONAL_TABLE", os.getenv("DYNAMODB_TABLE", "IndoAccountPersonal"))
+    table_name: str = os.getenv("PERSONAL_TABLE", "IndoAccountPersonal")
     business_table: str = os.getenv("BUSINESS_TABLE", "IndoAccountBusiness")
     aws_region: str = os.getenv("AWS_REGION", "ap-southeast-2")
     # Eyemail is the mail system: mailboxes, storage and delivery all live there.
@@ -30,7 +30,6 @@ class Settings:
     session_max_active: int = int(os.getenv("SESSION_MAX_ACTIVE", "10"))
     session_activity_update_seconds: int = int(os.getenv("SESSION_ACTIVITY_UPDATE_SECONDS", "300"))
     max_request_bytes: int = int(os.getenv("MAX_REQUEST_BYTES", "2621440"))
-    otp_from_email: str = os.getenv("OTP_FROM_EMAIL", "no-reply@eyemail.in")
     support_to_email: str = os.getenv("SUPPORT_TO_EMAIL", "")
     otp_hash_secret: str = os.getenv("OTP_HASH_SECRET", "")
     otp_ttl_seconds: int = int(os.getenv("OTP_TTL_SECONDS", "600"))

@@ -15,9 +15,6 @@ Parameters:
     NoEcho: true
     Default: ''
     Description: Shared key sent as X-API-Key to the Eyemail backend.
-  OtpFromEmail:
-    Type: String
-    Default: no-reply@eyemail.in
   OtpHashSecret:
     Type: String
     NoEcho: true
@@ -110,7 +107,6 @@ Resources:
           SESSION_MAX_ACTIVE: '10'
           SESSION_ACTIVITY_UPDATE_SECONDS: '300'
           MAX_REQUEST_BYTES: '2621440'
-          OTP_FROM_EMAIL: !Ref OtpFromEmail
           SUPPORT_TO_EMAIL: !Ref SupportToEmail
           OTP_HASH_SECRET: !Ref OtpHashSecret
           EYEMAIL_BACKEND_URL: !Ref EyemailBackendUrl
