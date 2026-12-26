@@ -919,6 +919,12 @@ def main() -> int:
     finally:
         api.app_hooks.account_deleted = original
 
+    print("a lookup with no account behind it")
+    stale = repo._lookup_key("EMAIL", "ghost@example.com")
+    repo.table.put_item(Item={**stale, "entity_type": "IDENTITY_LOOKUP", "user_id": "ghost@eyemail.in"})
+    check("it does not count as a registered address",
+          repo.email_registered("ghost@example.com") is False)
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]

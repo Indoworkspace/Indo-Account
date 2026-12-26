@@ -336,11 +336,18 @@ class DynamoAccountRepository:
 
     def email_registered(self, email: str) -> bool:
         normalized = email.strip().lower()
+        item = self.table.get_item(
+            Key=self._lookup_key("EMAIL", normalized),
+            ConsistentRead=True,
+        ).get("Item")
+        if not item:
+            return False
+        # A lookup left behind by a deleted account is not a registered address.
+        owner = str(item.get("user_id") or "")
+        if not owner:
+            return False
         return bool(
-            self.table.get_item(
-                Key=self._lookup_key("EMAIL", normalized),
-                ConsistentRead=True,
-            ).get("Item")
+            self.table.get_item(Key=self._profile_key(owner), ConsistentRead=True).get("Item")
         )
 
     def indo_id_available(self, handle: str) -> bool:
@@ -1051,8 +1058,20 @@ class DynamoAccountRepository:
 
         lookups = (("EYEMAIL", eyemail), ("EMAIL", email), ("PHONE", phone))
         for kind, value in lookups:
-            if self.table.get_item(Key=self._lookup_key(kind, value), ConsistentRead=True).get("Item"):
+            existing = self.table.get_item(
+                Key=self._lookup_key(kind, value), ConsistentRead=True
+            ).get("Item")
+            if not existing:
+                continue
+            # A lookup whose account is gone is not a claim on the address: it is the residue of
+            # a deleted account. Drop it and let the person register, instead of refusing them.
+            owner = str(existing.get("user_id") or "")
+            owner_profile = self.table.get_item(
+                Key=self._profile_key(owner), ConsistentRead=True
+            ).get("Item") if owner else None
+            if owner_profile:
                 raise ConflictError("This Indo ID, email, or mobile number is already registered.")
+            self.table.delete_item(Key=self._lookup_key(kind, value))
 
         profile = {
             **self._profile_key(user_id),
