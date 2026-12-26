@@ -925,6 +925,16 @@ def main() -> int:
     check("it does not count as a registered address",
           repo.email_registered("ghost@example.com") is False)
 
+    print("the handle says free when nothing is behind it")
+    repo.table.put_item(Item={**repo._lookup_key("EYEMAIL", "leftover@eyemail.in"),
+                              "entity_type": "IDENTITY_LOOKUP", "user_id": "leftover@eyemail.in"})
+    check("a leftover lookup reads as available", repo.indo_id_available("leftover") is True)
+    repo.table.put_item(Item={**repo._lookup_key("EYEMAIL", "real@eyemail.in"),
+                              "entity_type": "IDENTITY_LOOKUP", "user_id": "real@eyemail.in"})
+    repo.table.put_item(Item={**repo._profile_key("real@eyemail.in"), "entity_type": "USER_PROFILE",
+                              "user_id": "real@eyemail.in", "eyemail_id": "real@eyemail.in"})
+    check("a real account reads as taken", repo.indo_id_available("real") is False)
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]

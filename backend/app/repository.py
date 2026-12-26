@@ -350,15 +350,26 @@ class DynamoAccountRepository:
             self.table.get_item(Key=self._profile_key(owner), ConsistentRead=True).get("Item")
         )
 
+    def _lookup_owner_exists(self, kind: str, value: str) -> bool:
+        """True when the lookup is real: an account is behind it. A leftover from a deleted
+        account answers False, so the address counts as free again."""
+        item = self.table.get_item(
+            Key=self._lookup_key(kind, value),
+            ConsistentRead=True,
+        ).get("Item")
+        if not item:
+            return False
+        owner = str(item.get("user_id") or "")
+        if not owner:
+            return False
+        return bool(
+            self.table.get_item(Key=self._profile_key(owner), ConsistentRead=True).get("Item")
+        )
+
     def indo_id_available(self, handle: str) -> bool:
         normalized = handle.strip().lower().removesuffix("@eyemail.in")
         eyemail = f"{normalized}@eyemail.in"
-        return not bool(
-            self.table.get_item(
-                Key=self._lookup_key("EYEMAIL", eyemail),
-                ConsistentRead=True,
-            ).get("Item")
-        )
+        return not self._lookup_owner_exists("EYEMAIL", eyemail)
 
     def recovery_email_target(self, user_id: str, email: str) -> str:
         normalized = email.strip().lower()
