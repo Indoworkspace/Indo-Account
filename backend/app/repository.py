@@ -1255,11 +1255,8 @@ class DynamoAccountRepository:
             return "business"
         return None
 
-    def find_user_id(self, identifier: str) -> str | None:
-        """Kept for callers that only ever mean the personal table."""
-        return self._lookup_in(self.table, identifier)
-
     def find_user_id_in(self, kind: str, identifier: str) -> str | None:
+        """The lookup in one named half, without the personal-first order of resolve_account."""
         return self._lookup_in(self.table_for(kind), identifier)
 
     def resolve_account(self, identifier: str, kind: str) -> str:
@@ -2804,23 +2801,6 @@ class DynamoAccountRepository:
             }
         )
         return current
-
-    def revoke_app_sessions(self, user_id: str, app: str) -> int:
-        """Delete every session item this app holds for the person. Returns how many went."""
-        key = app.upper()
-        response = self.table.query(
-            KeyConditionExpression="PK = :pk AND begins_with(SK, :session)",
-            ExpressionAttributeValues={
-                ":pk": f"USER#{user_id}",
-                ":session": f"APP#{key}#SESSION#",
-            },
-            ConsistentRead=True,
-        )
-        removed = 0
-        for item in response.get("Items", []):
-            self.table.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
-            removed += 1
-        return removed
 
     def profile_for_app(self, user_id: str) -> dict[str, Any]:
         """What an app may see about a person: the login identity, and nothing else."""
