@@ -39,7 +39,7 @@ class AppHookSender:
         request = urllib.request.Request(
             f"{self.base_url}{path}",
             data=json.dumps({"eyemail_id": address}).encode("utf-8"),
-            headers={"Content-Type": "application/json", "X-Internal-Key": self.secret},
+            headers={"Content-Type": "application/json", "X-API-Key": self.secret},
             method="POST",
         )
         try:

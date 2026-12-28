@@ -922,6 +922,13 @@ def main() -> int:
     check("its session is found",
           bool(repo.current_session_id("dot.name@eyemail.in", address_token)))
 
+    print("a deleted account leaves no app section")
+    gone = repo.write_app_item("gone@eyemail.in", "EYEMAIL",
+                               {"plan": "paid", "planEndsAt": "2027-01-01",
+                                "storageUsedBytes": 4096, "storageLimitBytes": 10737418240})
+    check("the section took the plan fields",
+          gone.get("plan") == "paid" and gone.get("planEndsAt") == "2027-01-01", str(gone))
+
     print("the apps are told")
     told = []
     original = api.app_hooks.account_deleted

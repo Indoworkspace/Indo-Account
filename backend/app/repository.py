@@ -2766,11 +2766,11 @@ class DynamoAccountRepository:
 
     APP_OWNED_FIELDS = {
         "EYEMAIL": (
-            "status", "plan", "planRenewalAt", "storageUsedBytes", "storageLimitBytes",
+            "status", "plan", "planRenewalAt", "planEndsAt", "storageUsedBytes", "storageLimitBytes",
             "preferences", "connectorLink", "connectedApps",
         ),
         "ONDRIVE": (
-            "status", "plan", "planRenewalAt", "storageUsedBytes", "storageLimitBytes",
+            "status", "plan", "planRenewalAt", "planEndsAt", "storageUsedBytes", "storageLimitBytes",
             "preferences", "connectorLink", "connectedApps",
         ),
     }
