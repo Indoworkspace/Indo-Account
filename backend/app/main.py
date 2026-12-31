@@ -477,7 +477,10 @@ def current_user(token: Annotated[str, Depends(bearer_token)]) -> str:
 
 def panel_identity(token: Annotated[str, Depends(bearer_token)]) -> tuple[str, str | None]:
     """An account session, or an app token that may only open its own app's panel."""
-    if token.count(".") == 2:
+    # An app token starts with the app key (SANKALPA.<address>.<opaque>); an account token
+    # starts with the address itself. Counting dots was wrong: an address carries one of its own.
+    head = token.split(".", 1)[0]
+    if "@" not in head and head.upper() in repository.APP_DEFAULTS:
         try:
             user_id, app, _session_id = repository.user_from_app_token(token)
         except AuthenticationError as error:

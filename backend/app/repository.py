@@ -2911,7 +2911,10 @@ class DynamoAccountRepository:
 
     def user_from_app_token(self, token: str) -> tuple[str, str, str]:
         try:
-            app, user_id, opaque = token.split(".", 2)
+            # The token is APP.<address>.<opaque>, and an address carries a dot of its own, so
+            # the app is cut off the front and the opaque token off the back.
+            app, rest = token.split(".", 1)
+            user_id, opaque = rest.rsplit(".", 1)
         except ValueError as error:
             raise AuthenticationError("App session is invalid.") from error
         if app not in self.APP_DEFAULTS:

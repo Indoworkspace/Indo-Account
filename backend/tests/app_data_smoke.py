@@ -986,6 +986,20 @@ def main() -> int:
     synced = repo.read_app_item("keep@eyemail.in", "EYEMAIL")
     check("a panel sync keeps them as well", synced.get("storageUsedBytes") == 2048, str(synced))
 
+    print("a session for an address with a dot")
+    dotted = repo.create_bearer_session("dot.name@eyemail.in", "Web")
+    repo.table.put_item(Item={**repo._profile_key("dot.name@eyemail.in"), "entity_type": "USER_PROFILE",
+                              "user_id": "dot.name@eyemail.in", "eyemail_id": "dot.name@eyemail.in"})
+    dotted_headers = {"Authorization": f"Bearer {dotted}"}
+    check("the panel app route opens", client.get("/api/v1/me/apps/EYEMAIL", headers=dotted_headers).status_code == 200)
+
+    app_token = repo.issue_app_token("dot.name@eyemail.in", "SANKALPA", "Android")["token"]
+    check("an app token parses", repo.user_from_app_token(app_token)[0] == "dot.name@eyemail.in")
+    check("the app opens its own panel",
+          client.get("/api/v1/me/apps/SANKALPA", headers={"Authorization": f"Bearer {app_token}"}).status_code == 200)
+    check("and not another app's",
+          client.get("/api/v1/me/apps/EYEMAIL", headers={"Authorization": f"Bearer {app_token}"}).status_code == 403)
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]
