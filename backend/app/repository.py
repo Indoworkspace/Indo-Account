@@ -3006,6 +3006,11 @@ class DynamoAccountRepository:
 
     def export_app_box(self, user_id: str, app: str) -> dict[str, Any]:
         box = self.get_app_box(user_id, app)
+        # what the app itself keeps here (plan, storage, connector) belongs in the download too
+        try:
+            own = self.read_app_item(user_id, app.upper())
+        except NotFoundError:
+            own = {}
         return {
             "export_version": "1.0",
             "exported_at": utc_now(),
@@ -3014,6 +3019,7 @@ class DynamoAccountRepository:
             "status": box["status"],
             "connected": box["connected"],
             "connected_at": box.get("connected_at"),
+            "section": own,
             "preferences": box.get("preferences", {}),
             "history": box["data"].get("history", []),
             "saved": box["data"].get("saved", []),
