@@ -2697,7 +2697,7 @@ class DynamoAccountRepository:
 
     HANDOFF_TTL_SECONDS = 60
     # The apps that hand a person back with a code. One more app is one more name here.
-    HANDOFF_APPS = ("EYEMAIL", "ONDRIVE")
+    HANDOFF_APPS = ("EYEMAIL", "ONDRIVE", "SANKALPA")
 
     def issue_handoff_code(self, user_id: str, app: str, address: str = "") -> str:
         """One code, for this address, for this app, for sixty seconds."""
@@ -2770,6 +2770,10 @@ class DynamoAccountRepository:
             "preferences", "connectorLink", "connectedApps",
         ),
         "ONDRIVE": (
+            "status", "plan", "planRenewalAt", "planEndsAt", "storageUsedBytes", "storageLimitBytes",
+            "preferences", "connectorLink", "connectedApps",
+        ),
+        "SANKALPA": (
             "status", "plan", "planRenewalAt", "planEndsAt", "storageUsedBytes", "storageLimitBytes",
             "preferences", "connectorLink", "connectedApps",
         ),

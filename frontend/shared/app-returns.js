@@ -7,8 +7,9 @@
 
 import { APP as EYEMAIL } from './apps/eyemail.js?v=2026face1';
 import { APP as ONDRIVE } from './apps/ondrive.js?v=2026face1';
+import { APP as SANKALPA } from './apps/sankalp.js?v=2026face1';
 
-const APPS = [EYEMAIL, ONDRIVE];
+const APPS = [EYEMAIL, ONDRIVE, SANKALPA];
 
 const BY_KEY = Object.fromEntries(APPS.map((app) => [app.key.toUpperCase(), app]));
 
