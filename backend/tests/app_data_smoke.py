@@ -935,7 +935,8 @@ def main() -> int:
     api.app_hooks.account_deleted = lambda address, app="EYEMAIL": told.append((app, address)) or True
     try:
         from app.app_hooks import APP_DELETE_HOOKS
-        check("every app with data of its own is on the list", "EYEMAIL" in APP_DELETE_HOOKS)
+        check("every app with data of its own is on the list",
+              {"EYEMAIL", "SANKALPA"} <= set(APP_DELETE_HOOKS))
     finally:
         api.app_hooks.account_deleted = original
 

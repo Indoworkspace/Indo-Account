@@ -23,6 +23,7 @@ class Settings:
     aws_region: str = os.getenv("AWS_REGION", "ap-southeast-2")
     # Eyemail is the mail system: mailboxes, storage and delivery all live there.
     eyemail_backend_url: str = os.getenv("EYEMAIL_BACKEND_URL", "").rstrip("/")
+    sankalp_backend_url: str = os.getenv("SANKALP_BACKEND_URL", "").rstrip("/")
     eyemail_internal_secret: str = os.getenv("EYEMAIL_INTERNAL_SECRET", "")
     eyemail_timeout_seconds: float = float(os.getenv("EYEMAIL_TIMEOUT_SECONDS", "6"))
     allowed_origins: tuple[str, ...] = _origins()

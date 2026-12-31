@@ -16,28 +16,49 @@ import urllib.request
 
 logger = logging.getLogger(__name__)
 
-# app key -> the path that app listens on for "this account is gone"
-APP_DELETE_HOOKS: dict[str, str] = {
-    "EYEMAIL": "/api/internal/account-deleted",
+# app key -> where that app listens for "this account is gone".
+#   base  the setting that holds the app's own host; "" means the shared Eyemail host
+#   path  the route on that host
+APP_DELETE_HOOKS: dict[str, dict[str, str]] = {
+    "EYEMAIL": {"base": "", "path": "/api/internal/account-deleted"},
+    "SANKALPA": {"base": "sankalp", "path": "/api/v1/internal/account-deleted"},
 }
 
 
 class AppHookSender:
-    def __init__(self, base_url: str, *, secret: str, timeout: float = 6.0):
+    def __init__(
+        self,
+        base_url: str,
+        *,
+        secret: str,
+        timeout: float = 6.0,
+        app_bases: dict[str, str] | None = None,
+    ):
         self.base_url = (base_url or "").rstrip("/")
+        self.app_bases = {key: (url or "").rstrip("/") for key, url in (app_bases or {}).items()}
         self.secret = secret
         self.timeout = timeout
 
+    def _url_for(self, app: str) -> str:
+        hook = APP_DELETE_HOOKS.get(app.upper())
+        if not hook:
+            return ""
+        base = self.app_bases.get(hook["base"], "") if hook["base"] else self.base_url
+        if not base:
+            return ""
+        return f"{base}{hook['path']}"
+
     def account_deleted(self, address: str, *, app: str = "EYEMAIL") -> bool:
         """Tell the app that this address no longer has an account. True when it was told."""
-        path = APP_DELETE_HOOKS.get(app.upper())
-        if not path:
+        url = self._url_for(app)
+        if not url:
+            logger.warning("Cannot tell %s the account was deleted: no address for it.", app)
             return False
-        if not self.base_url or not self.secret:
+        if not self.secret:
             logger.warning("Cannot tell %s the account was deleted: not configured.", app)
             return False
         request = urllib.request.Request(
-            f"{self.base_url}{path}",
+            url,
             data=json.dumps({"eyemail_id": address}).encode("utf-8"),
             headers={"Content-Type": "application/json", "X-API-Key": self.secret},
             method="POST",

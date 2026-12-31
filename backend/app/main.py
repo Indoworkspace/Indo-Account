@@ -91,6 +91,7 @@ app_hooks = AppHookSender(
     settings.eyemail_backend_url,
     secret=settings.eyemail_internal_secret,
     timeout=settings.eyemail_timeout_seconds,
+    app_bases={"sankalp": settings.sankalp_backend_url},
 )
 email_sender = EyemailSender(
     settings.eyemail_backend_url,

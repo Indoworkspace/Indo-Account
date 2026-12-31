@@ -10,6 +10,10 @@ Parameters:
     Type: String
     Default: https://eyemailmcp.indoworkspace.in
     Description: Base URL of the Eyemail backend, which sends all mail.
+  SankalpBackendUrl:
+    Type: String
+    Default: ''
+    Description: Base URL of the Sankalp backend, told when an account is deleted.
   EyemailInternalSecret:
     Type: String
     NoEcho: true
@@ -110,6 +114,7 @@ Resources:
           SUPPORT_TO_EMAIL: !Ref SupportToEmail
           OTP_HASH_SECRET: !Ref OtpHashSecret
           EYEMAIL_BACKEND_URL: !Ref EyemailBackendUrl
+          SANKALP_BACKEND_URL: !Ref SankalpBackendUrl
           EYEMAIL_INTERNAL_SECRET: !Ref EyemailInternalSecret
           OTP_TTL_SECONDS: '600'
           OTP_RESEND_SECONDS: '60'
