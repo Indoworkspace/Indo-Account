@@ -60,11 +60,19 @@ Fields Sankalp may write: `status`, `plan`, `planRenewalAt`, `planEndsAt`, `stor
 
 ## When a person deletes their Indo Account
 
-We call each app's delete hook once. Sankalp's hook path is not set yet
-(`APP_DELETE_HOOKS` in `backend/app/app_hooks.py`): give us the URL and we add one line.
+We call each app's delete hook once, right after the account is gone:
+
+```
+POST {SANKALP_BACKEND_URL}/api/v1/internal/account-deleted
+headers: Content-Type: application/json, X-API-Key: <the shared secret>
+body:    {"eyemail_id": "asha@eyemail.in"}
+```
+
+`SANKALP_BACKEND_URL` is the stack parameter `SankalpBackendUrl`. Until it is set the call is
+skipped and logged; a 404 counts as done. Say if you need `X-Internal-Key` on this one instead.
 
 ## Still to confirm
 
 1. The exact return URL(s) for Sankalp (today only the site root is whitelisted).
-2. The delete-hook URL.
+2. The Sankalp backend host for the delete hook (`SANKALP_BACKEND_URL`).
 3. Which section fields Sankalp will actually write.
