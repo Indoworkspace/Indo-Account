@@ -971,6 +971,8 @@ def main() -> int:
     check("the message names the mobile number", "mobile number" in said, said)
 
     print("the panel keeps what the app wrote")
+    repo.table.put_item(Item={**repo._profile_key("keep@eyemail.in"), "entity_type": "USER_PROFILE",
+                              "user_id": "keep@eyemail.in", "eyemail_id": "keep@eyemail.in"})
     kept = repo.write_app_item("keep@eyemail.in", "EYEMAIL",
                                {"plan": "paid", "planEndsAt": "2027-01-30",
                                 "storageUsedBytes": 2048, "connectorLink": "https://mcp.eyemail.in/x"})
@@ -980,6 +982,9 @@ def main() -> int:
           after.get("storageUsedBytes") == 2048 and after.get("connectorLink") == "https://mcp.eyemail.in/x",
           str(after))
     check("pausing still changes the status", after.get("status") == "Paused", str(after))
+    repo.sync_account_state("keep@eyemail.in", {"apps": {"EYEMAIL": {"name": "Eyemail", "status": "Active", "plan": "paid"}}})
+    synced = repo.read_app_item("keep@eyemail.in", "EYEMAIL")
+    check("a panel sync keeps them as well", synced.get("storageUsedBytes") == 2048, str(synced))
 
     print("cascade")
     repo.delete_account(user_id)

@@ -1774,6 +1774,13 @@ class DynamoAccountRepository:
             if key not in self.APP_DEFAULTS or not isinstance(state, dict):
                 continue
             clean = {field: state[field] for field in ("name", "status", "connected", "plan", "quota", "renewal", "last_used", "data") if field in state}
+            # The app's own fields sit in the same item; a panel sync must not drop them.
+            previous = self.table.get_item(
+                Key=self._app_state_key(user_id, key), ConsistentRead=True
+            ).get("Item") or {}
+            for field in self.app_owned_fields(key):
+                if field not in clean and field in previous.get("state", {}):
+                    clean[field] = previous["state"][field]
             self.table.put_item(Item={"PK": partition, "SK": f"APP#{key}#STATE", "entity_type": "APP_STATE", "state": clean, "updated_at": utc_now()})
         if isinstance(payload.get("notifications"), dict):
             allowed = {"security", "signin", "account", "updates", "billing", "news"}
