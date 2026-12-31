@@ -2794,6 +2794,19 @@ class DynamoAccountRepository:
         ),
     }
 
+    # What each section field must look like, so a wrong type is refused, not stored.
+    SECTION_TYPES = {
+        "status": str,
+        "plan": str,
+        "planRenewalAt": str,
+        "planEndsAt": str,
+        "connectorLink": str,
+        "storageUsedBytes": int,
+        "storageLimitBytes": int,
+        "preferences": dict,
+        "connectedApps": list,
+    }
+
     def app_owned_fields(self, app: str) -> tuple[str, ...]:
         return self.APP_OWNED_FIELDS.get(app.upper(), ())
 
@@ -2814,6 +2827,16 @@ class DynamoAccountRepository:
         clean = {field: fields[field] for field in allowed if field in fields}
         if not clean:
             raise ValueError("No field in that request belongs to this app.")
+        for field, value in clean.items():
+            wanted = self.SECTION_TYPES.get(field)
+            if wanted is None:
+                continue
+            if wanted is int:
+                ok = isinstance(value, int) and not isinstance(value, bool) and value >= 0
+            else:
+                ok = isinstance(value, wanted)
+            if not ok:
+                raise ValueError(f"{field} has the wrong type.")
         current = self.read_app_item(user_id, key)
         current.update(clean)
         if len(json.dumps(current, separators=(",", ":")).encode()) > self.app_box_max_bytes:

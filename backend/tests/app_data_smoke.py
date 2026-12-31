@@ -880,6 +880,14 @@ def main() -> int:
     check("an app with no section is refused",
           client.get("/api/v1/internal/apps/nope/asha@eyemail.in", headers=personal_headers).status_code == 404)
 
+    print("a section field of the wrong type is refused")
+    bad = client.patch("/api/v1/internal/apps/eyemail/asha@eyemail.in", headers=personal_headers,
+                       json={"plan": 123})
+    check("a number for plan is refused", bad.status_code == 400, str(bad.status_code))
+    neg = client.patch("/api/v1/internal/apps/eyemail/asha@eyemail.in", headers=personal_headers,
+                       json={"storageUsedBytes": -5})
+    check("a negative storage figure is refused", neg.status_code == 400, str(neg.status_code))
+
     print("an oversized app section is refused, not a bare 500")
     huge = client.patch("/api/v1/internal/apps/sankalpa/asha@eyemail.in", headers=personal_headers,
                         json={"preferences": {"x": "y" * 400000}})
