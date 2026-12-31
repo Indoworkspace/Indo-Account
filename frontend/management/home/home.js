@@ -6,7 +6,8 @@ const apps=[
   ['Sankalp','AI Assistant','../apps-data/sankalp/',''],
   ['Eyesearch','Search Engine','../apps-data/eyesearch/','eye'],
   ['Eyebrowse','Browser','../apps-data/eyebrowse/','browse'],
-  ['Eyemail','Mail','../apps-data/eyemail/','mail']
+  ['Eyemail','Mail','../apps-data/eyemail/','mail'],
+  ['OnDrive','Drive','../apps-data/ondrive/','']
 ];
 const homeIcons={security:'shield','personal-info':'id',sankalp:'chat','indo-connect':'plug'};
 const asset=name=>iconSvg(homeIcons[name]||'info',22);
