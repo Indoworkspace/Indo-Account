@@ -61,6 +61,7 @@ async function adoptHandedIdentity(){
 function markFor(label){
   const name=label.split(' ')[0].toLowerCase();
   if(name==='eyemail')return '<span class="app-title-icon">'+icon('envelope',28)+'</span>';
+  if(name==='ondrive')return '<span class="app-title-icon">'+icon('database',28)+'</span>';
   return `<img class="app-title-mark" src="../../../assets/branding/${name}-mark-256.png" alt="">`;
 }
 
