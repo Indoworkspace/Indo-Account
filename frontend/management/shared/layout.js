@@ -1,4 +1,4 @@
-import {Store} from '../../shared/session-store.js?v=2026handoff1';
+import {Store} from '../../shared/session-store.js?v=2026lang1';
 import {icon,iconStyle} from '../../shared/icons.js?v=20261117-split1';
 import {Api} from '../../shared/api-client.js?v=2026handoff1';
 
@@ -31,7 +31,7 @@ const avatarContent=u=>u.profile_photo?`<img src="${esc(u.profile_photo)}" alt="
 
 export {Store,esc,$};
 const emptyUser=()=>({
-  full_name:'',nickname:'',profile_photo:'',eyemail_id:'',secondary_email:'',phone:'',dob:'',language:'kn',gender:'',two_step:false,
+  full_name:'',nickname:'',profile_photo:'',eyemail_id:'',secondary_email:'',phone:'',dob:'',language:'en',gender:'',two_step:false,
   sessions:[],notifications:{security:false,signin:false,updates:false,billing:false,news:false},billing:{company:'',gstin:'',address:'',state:''},invoices:[],apps:{
     SANKALPA:{name:'Sankalp',status:'Paused',connected:false,data:{history:[],saved:[],memory:[],preferences:{}}},
     EYESEARCH:{name:'Eyesearch',status:'Paused',connected:false,data:{history:[],saved:[],memory:[],preferences:{}}},

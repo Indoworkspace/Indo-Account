@@ -1,7 +1,7 @@
 // The only places an app may send a person back to after signing in. A full URL is accepted
 // only when it is on this list, so a crafted link cannot bounce someone to another site.
 import {appKey, returnTo} from '../shared/app-returns.js?v=2026ondrive1';
-import {Store} from '../shared/session-store.js?v=2026handoff1';
+import {Store} from '../shared/session-store.js?v=2026lang1';
 
 Store.init();
 const $=selector=>document.querySelector(selector),form=$('#signup-form');

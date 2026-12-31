@@ -1103,7 +1103,7 @@ class DynamoAccountRepository:
             "phone": phone,
             "phone_verified": False,
             "dob": payload["dob"],
-            "language": payload.get("language") or "kn",
+            "language": payload.get("language") or "en",
             "account_type": "Personal",
             "account_status": "ACTIVE",
             "two_step": True,

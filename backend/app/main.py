@@ -191,7 +191,7 @@ class SignupRequest(BaseModel):
     email_verification_token: str | None = Field(default=None, min_length=32, max_length=512)
     phone: str = Field(pattern=r"^(?:\+?91)?[6-9]\d{9}$")
     dob: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
-    language: str = Field(default="kn", pattern=r"^(en|hi|kn|te|ta|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok)$")
+    language: str = Field(default="en", pattern=r"^(en|hi|kn|te|ta|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok)$")
     gender: str | None = None
     password: str = Field(min_length=8, max_length=64)
     device: str = Field(default="Web browser", max_length=120)

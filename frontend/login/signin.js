@@ -5,7 +5,7 @@ const withCode=(target,code)=>{
   if(!code||!target)return target;
   return target+(target.includes('?')?'&':'?')+'code='+encodeURIComponent(code);
 };
-import {Store} from '../shared/session-store.js?v=2026handoff1';import {Api} from '../shared/api-client.js?v=2026handoff1';Store.init();
+import {Store} from '../shared/session-store.js?v=2026lang1';import {Api} from '../shared/api-client.js?v=2026handoff1';Store.init();
 // A mail link can send someone here to sign in and come straight back to their inbox.
 // Only a fixed set of destinations is allowed, so this can never be used as an open redirect.
 // The only places an app may send a person back to after signing in. A full URL is accepted
