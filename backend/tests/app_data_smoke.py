@@ -970,6 +970,17 @@ def main() -> int:
         said = str(error)
     check("the message names the mobile number", "mobile number" in said, said)
 
+    print("the panel keeps what the app wrote")
+    kept = repo.write_app_item("keep@eyemail.in", "EYEMAIL",
+                               {"plan": "paid", "planEndsAt": "2027-01-30",
+                                "storageUsedBytes": 2048, "connectorLink": "https://mcp.eyemail.in/x"})
+    repo.set_app_status("keep@eyemail.in", "EYEMAIL", "Paused")
+    after = repo.read_app_item("keep@eyemail.in", "EYEMAIL")
+    check("pausing keeps the storage and the connector",
+          after.get("storageUsedBytes") == 2048 and after.get("connectorLink") == "https://mcp.eyemail.in/x",
+          str(after))
+    check("pausing still changes the status", after.get("status") == "Paused", str(after))
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]

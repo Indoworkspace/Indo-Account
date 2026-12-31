@@ -2291,6 +2291,14 @@ class DynamoAccountRepository:
             "preferences": dict(box.get("preferences") or {}),
             "data": data,
         }
+        # The app's own fields (storage, connector, connected apps) live in the same item and
+        # are not the panel's to drop: keep whatever is there that this write does not set.
+        previous = self.table.get_item(
+            Key=self._app_state_key(user_id, app), ConsistentRead=True
+        ).get("Item") or {}
+        for field in self.app_owned_fields(app):
+            if field not in state and field in previous.get("state", {}):
+                state[field] = previous["state"][field]
         if len(json.dumps(state, separators=(",", ":")).encode()) > self.app_box_max_bytes:
             raise PayloadTooLargeError("This app's data has reached its size limit. Clear some history and try again.")
         self.table.put_item(
