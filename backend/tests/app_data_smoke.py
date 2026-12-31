@@ -880,6 +880,11 @@ def main() -> int:
     check("an app with no section is refused",
           client.get("/api/v1/internal/apps/nope/asha@eyemail.in", headers=personal_headers).status_code == 404)
 
+    print("an oversized app section is refused, not a bare 500")
+    huge = client.patch("/api/v1/internal/apps/sankalpa/asha@eyemail.in", headers=personal_headers,
+                        json={"preferences": {"x": "y" * 400000}})
+    check("a 400 KB section write is refused", huge.status_code == 413, str(huge.status_code))
+
     # the internal block swapped in its own tables; put the suite's back before the cascade
     _api.repository.table = table
     _api.repository.business_table = None

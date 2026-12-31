@@ -2816,6 +2816,9 @@ class DynamoAccountRepository:
             raise ValueError("No field in that request belongs to this app.")
         current = self.read_app_item(user_id, key)
         current.update(clean)
+        if len(json.dumps(current, separators=(",", ":")).encode()) > self.app_box_max_bytes:
+            # DynamoDB refuses an item over 400 KB with a bare error; say it plainly instead.
+            raise PayloadTooLargeError("This app's section has reached its size limit.")
         self.table.put_item(
             Item={
                 "PK": f"USER#{user_id}",
