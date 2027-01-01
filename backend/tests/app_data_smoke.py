@@ -1084,6 +1084,14 @@ def main() -> int:
     check("when the app finally confirms the account goes", done.get("finished") == 1, str(done))
     check("nothing is left behind", not [key for key in repo.table.items if key[0] == f"USER#{retry_id}"])
 
+    print("the deletion bookkeeping stays on the server")
+    leak_id = "leak@eyemail.in"
+    repo.table.put_item(Item={**repo._profile_key(leak_id), "entity_type": "USER_PROFILE",
+                              "user_id": leak_id, "eyemail_id": leak_id, "two_step": False})
+    repo.begin_account_deletion(leak_id, apps=["EYEMAIL"])
+    state_now = repo.get_account_state(leak_id)
+    check("the state the browser gets has no deletion field", "deletion" not in state_now, str(list(state_now)[:6]))
+
     print("a handoff code cannot sign an app in once deletion began")
     late_id = "late@eyemail.in"
     repo.table.put_item(Item={**repo._profile_key(late_id), "entity_type": "USER_PROFILE",

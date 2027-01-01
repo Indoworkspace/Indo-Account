@@ -1627,7 +1627,7 @@ class DynamoAccountRepository:
                 "saved": len(box.get("data", {}).get("saved", [])),
             }
         security_events.sort(key=lambda item: str(item.get("created_at", "")), reverse=True)
-        return {
+        state = {
             **profile,
             "apps": apps,
             "notifications": notifications,
@@ -1637,6 +1637,9 @@ class DynamoAccountRepository:
             "invoices": invoices,
             "security_events": security_events[:30],
         }
+        # The deletion bookkeeping is ours; the browser has no business seeing it.
+        state.pop(self.DELETION_FIELD, None)
+        return state
 
     def export_account_data(self, user_id: str, verification_token: str) -> dict[str, Any]:
         self.consume_security_verification(user_id, "export_data", verification_token)
