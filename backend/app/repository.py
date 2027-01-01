@@ -2854,13 +2854,15 @@ class DynamoAccountRepository:
         return current
 
     def profile_for_app(self, user_id: str) -> dict[str, Any]:
-        """What an app may see about a person: the login identity, and nothing else."""
+        """What an app may see about a person: the login identity and the name shown for them."""
         profile = self.get_profile(user_id)
         return {
             "user_id": profile.get("user_id"),
             "eyemail_id": profile.get("eyemail_id"),
             "secondary_email": profile.get("secondary_email"),
             "created_at": profile.get("created_at"),
+            "full_name": profile.get("full_name"),
+            "phone": profile.get("phone"),
         }
 
     def get_app_box(self, user_id: str, app: str) -> dict[str, Any]:

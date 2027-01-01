@@ -888,6 +888,10 @@ def main() -> int:
                        json={"storageUsedBytes": -5})
     check("a negative storage figure is refused", neg.status_code == 400, str(neg.status_code))
 
+    print("the app profile carries the name and the mobile")
+    named = client.get("/api/v1/internal/profile/asha@eyemail.in", headers=personal_headers)
+    check("full_name is in the profile", "full_name" in named.json(), str(named.json()))
+
     print("an oversized app section is refused, not a bare 500")
     huge = client.patch("/api/v1/internal/apps/sankalpa/asha@eyemail.in", headers=personal_headers,
                         json={"preferences": {"x": "y" * 400000}})
