@@ -1084,6 +1084,13 @@ def main() -> int:
     check("when the app finally confirms the account goes", done.get("finished") == 1, str(done))
     check("nothing is left behind", not [key for key in repo.table.items if key[0] == f"USER#{retry_id}"])
 
+    print("a bad app host does not break the delete")
+    from app.app_hooks import AppHookSender
+    bad = AppHookSender("https://eyemailmcp.indoworkspace.in", secret="k" * 32,
+                        app_bases={"sankalp": "api.sankalp.indoworkspace.in"})
+    check("a host without a scheme is a failed call, not a crash",
+          bad.account_deleted("asha@eyemail.in", app="SANKALPA") is False)
+
     print("cascade")
     repo.delete_account(user_id)
     left = [key for key in table.items if key[0] == f"USER#{user_id}"]

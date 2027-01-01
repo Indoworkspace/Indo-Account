@@ -76,12 +76,18 @@ class AppHookSender:
             logger.warning("Cannot tell %s the account was deleted: not configured.", app)
             return False
         header = self._hook_for(app).get("header", "X-API-Key")
-        request = urllib.request.Request(
-            url,
-            data=json.dumps({"eyemail_id": address}).encode("utf-8"),
-            headers={"Content-Type": "application/json", header: self.secret},
-            method="POST",
-        )
+        try:
+            request = urllib.request.Request(
+                url,
+                data=json.dumps({"eyemail_id": address}).encode("utf-8"),
+                headers={"Content-Type": "application/json", header: self.secret},
+                method="POST",
+            )
+        except ValueError:
+            # A host without a scheme (or a malformed one) is a setting mistake, not a crash:
+            # say it in the log and let the retry ask again once the setting is fixed.
+            logger.exception("Cannot tell %s the account was deleted: bad address %s.", app, url)
+            return False
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 return response.status < 300
