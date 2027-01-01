@@ -1282,11 +1282,24 @@ def delete_me(
     payload: AccountDelete | None = None,
 ) -> Response:
     state = repository.get_account_state(user_id)
-    repository.delete_account(
+    # The account is marked first and its data is kept: it is erased only once every app that
+    # keeps data of its own has said that its copy is gone.
+    pending = list(APP_DELETE_HOOKS)
+    repository.begin_account_deletion(
         user_id,
+        apps=pending,
         verification_token=payload.verification_token if payload else None,
         require_verification=settings.require_account_delete_otp,
     )
+    address = str(state.get("eyemail_id") or user_id)
+    remaining = [app_key for app_key in pending if not app_hooks.account_deleted(address, app=app_key)]
+    if remaining:
+        # An app has not confirmed yet: the account waits, and the retry job asks again.
+        repository.set_deletion_pending_apps(
+            user_id, remaining, attempts=1, next_try_at=int(time.time()) + 60
+        )
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    repository.finish_account_deletion(user_id)
     send_account_alert(
         state,
         subject="Your Indo Account was deleted",
@@ -1294,10 +1307,6 @@ def delete_me(
         message="Your Indo Account, sessions, lookup records, and account data were permanently deleted.",
         preference=None,
     )
-    # Every app that keeps data of its own is told, so nothing is left behind.
-    address = str(state.get("eyemail_id") or user_id)
-    for app_key in APP_DELETE_HOOKS:
-        app_hooks.account_deleted(address, app=app_key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -1922,4 +1931,59 @@ def app_logout(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-handler = Mangum(app, lifespan="off")
+# How long to wait before asking a silent app again: a minute, five, fifteen, thirty, then hourly.
+DELETION_RETRY_SECONDS = (60, 300, 900, 1800, 3600)
+
+
+def run_deletion_retries(now: int | None = None) -> dict[str, Any]:
+    """Ask the apps again for every account whose deletion is still waiting on one."""
+    now = int(time.time()) if now is None else now
+    checked = finished = waiting = 0
+    for entry in repository.due_deletions(now):
+        user_id = str(entry.get("SK") or "")
+        if not user_id:
+            continue
+        checked += 1
+        deletion = repository.deletion_pending(user_id) or {}
+        apps = list(deletion.get("apps") or entry.get("apps") or [])
+        attempts = int(deletion.get("attempts") or entry.get("attempts") or 0) + 1
+        try:
+            profile = repository.get_profile(user_id)
+        except NotFoundError:
+            repository.drop_deletion_queue(user_id)
+            continue
+        address = str(profile.get("eyemail_id") or user_id)
+        remaining = [app_key for app_key in apps if not app_hooks.account_deleted(address, app=app_key)]
+        if not remaining:
+            repository.finish_account_deletion(user_id)
+            finished += 1
+            continue
+        delay = DELETION_RETRY_SECONDS[min(attempts, len(DELETION_RETRY_SECONDS)) - 1]
+        repository.set_deletion_pending_apps(
+            user_id, remaining, attempts=attempts, next_try_at=now + delay
+        )
+        waiting += 1
+        if attempts >= 3:
+            logger.warning("Account %s is still waiting on %s after %s tries.", user_id, remaining, attempts)
+    return {"checked": checked, "finished": finished, "waiting": waiting}
+
+
+@app.post("/api/v1/internal/delete-retry")
+def internal_delete_retry(kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]) -> dict[str, Any]:
+    """Called by the timer: ask again for every account still waiting on an app."""
+    return run_deletion_retries()
+
+
+@app.post("/api/v1/internal/delete-retry/due")
+def internal_delete_retry_due(kind_and_app: Annotated[tuple[str, str], Depends(internal_app)]) -> dict[str, Any]:
+    return {"due": len(repository.due_deletions(int(time.time())))}
+
+
+_lambda_handler = Mangum(app, lifespan="off")
+
+
+def handler(event: Any, context: Any) -> Any:
+    """The Lambda entry: a timer event runs the retries, everything else is an HTTP call."""
+    if isinstance(event, dict) and str(event.get("source", "")).startswith("aws."):
+        return run_deletion_retries()
+    return _lambda_handler(event, context)

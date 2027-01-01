@@ -42,6 +42,7 @@ def _read_app(module_name: str, kind: str) -> dict[str, Any] | None:
         "sync_types": tuple(getattr(module, "SYNC_TYPES", ())),
         "permissions": tuple(getattr(module, "PERMISSIONS", ())),
         "on_delete": getattr(module, "ON_ACCOUNT_DELETE", "erase"),
+        "delete_hook": dict(getattr(module, "DELETE_HOOK", {}) or {}),
         "module": module_name,
     }
 

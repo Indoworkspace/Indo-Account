@@ -1082,6 +1082,11 @@ class DynamoAccountRepository:
                 Key=self._profile_key(owner), ConsistentRead=True
             ).get("Item") if owner else None
             if owner_profile:
+                if (owner_profile.get(self.DELETION_FIELD) or {}).get("state") == "pending":
+                    # The old account is being deleted: the address is free again in a moment.
+                    raise ConflictError(
+                        "This account is being deleted. Try again in a few minutes."
+                    )
                 # Name the field that is taken, so the person knows what to change.
                 raise ConflictError({
                     "EYEMAIL": "This Eyemail address is already taken. Choose another one.",
@@ -1455,6 +1460,8 @@ class DynamoAccountRepository:
             )
             raise AuthenticationError("Identifier or password is incorrect.")
 
+        if self.deletion_pending(user_id):
+            raise AuthenticationError("This account is being deleted.")
         account_rate_key = self._request_rate_key(
             "LOGIN",
             f"account:{subject}",
@@ -2003,6 +2010,123 @@ class DynamoAccountRepository:
             )
         return self.get_account_state(user_id)
 
+    DELETION_FIELD = "deletion"
+
+    def _consume_delete_verification(
+        self,
+        profile: dict[str, Any],
+        user_id: str,
+        *,
+        verification_token: str | None,
+        require_verification: bool,
+    ) -> None:
+        """A second-step code, when the account has one and deletion asks for it."""
+        if not (profile.get("two_step") and (require_verification or verification_token)):
+            return
+        verification_key = self.validated_security_verification(
+            user_id,
+            "delete_account",
+            verification_token or "",
+        )
+        try:
+            self.table.delete_item(
+                Key=verification_key,
+                ConditionExpression="user_id = :user_id AND #action = :action AND expires_at > :now",
+                ExpressionAttributeNames={"#action": "action"},
+                ExpressionAttributeValues={
+                    ":user_id": user_id,
+                    ":action": "delete_account",
+                    ":now": int(time.time()),
+                },
+            )
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException as error:
+            raise OtpError("Account deletion verification expired. Request a new code.") from error
+
+    def begin_account_deletion(
+        self,
+        user_id: str,
+        *,
+        apps: list[str],
+        verification_token: str | None = None,
+        require_verification: bool = False,
+    ) -> dict[str, Any]:
+        """Mark the account as being deleted: sessions out, data kept until every app confirms."""
+        profile = self.get_profile(user_id)
+        self._consume_delete_verification(
+            profile,
+            user_id,
+            verification_token=verification_token,
+            require_verification=require_verification,
+        )
+        item = self.table.get_item(Key=self._profile_key(user_id), ConsistentRead=True).get("Item")
+        if not item:
+            raise NotFoundError("Account was not found.")
+        item[self.DELETION_FIELD] = {
+            "state": "pending",
+            "apps": [str(app).upper() for app in apps],
+            "started_at": utc_now(),
+            "attempts": 0,
+            "next_try_at": 0,
+        }
+        self.table.put_item(Item=item)
+        self.revoke_all_sessions(user_id)
+        return item[self.DELETION_FIELD]
+
+    DELETION_QUEUE_PK = "DELETION_QUEUE"
+
+    def set_deletion_pending_apps(self, user_id: str, apps: list[str], *, attempts: int, next_try_at: int) -> None:
+        """What is still owed by the apps, and when to ask again."""
+        item = self.table.get_item(Key=self._profile_key(user_id), ConsistentRead=True).get("Item")
+        if not item:
+            return
+        deletion = dict(item.get(self.DELETION_FIELD) or {})
+        deletion.update({
+            "state": "pending",
+            "apps": [str(app).upper() for app in apps],
+            "attempts": attempts,
+            "next_try_at": next_try_at,
+        })
+        item[self.DELETION_FIELD] = deletion
+        self.table.put_item(Item=item)
+        self.table.put_item(
+            Item={
+                "PK": self.DELETION_QUEUE_PK,
+                "SK": user_id,
+                "entity_type": "DELETION_QUEUE",
+                "apps": deletion["apps"],
+                "attempts": attempts,
+                "next_try_at": next_try_at,
+                "updated_at": utc_now(),
+            }
+        )
+
+    def due_deletions(self, now: int) -> list[dict[str, Any]]:
+        """The accounts still waiting on an app, whose next try has come."""
+        response = self.table.query(
+            KeyConditionExpression="PK = :pk",
+            ExpressionAttributeValues={":pk": self.DELETION_QUEUE_PK},
+            ConsistentRead=True,
+        )
+        return [
+            item
+            for item in response.get("Items", [])
+            if int(item.get("next_try_at", 0)) <= now
+        ]
+
+    def drop_deletion_queue(self, user_id: str) -> None:
+        self.table.delete_item(Key={"PK": self.DELETION_QUEUE_PK, "SK": user_id})
+
+    def deletion_pending(self, user_id: str) -> dict[str, Any] | None:
+        """The pending deletion, or None when the account is not being deleted."""
+        item = self.table.get_item(Key=self._profile_key(user_id), ConsistentRead=True).get("Item") or {}
+        deletion = item.get(self.DELETION_FIELD) or {}
+        return deletion if deletion.get("state") == "pending" else None
+
+    def finish_account_deletion(self, user_id: str) -> None:
+        """Erase the account itself, once every app has said its data is gone."""
+        self.drop_deletion_queue(user_id)
+        self.delete_account(user_id, verification_token=None, require_verification=False)
+
     def delete_account(
         self,
         user_id: str,
@@ -2019,26 +2143,12 @@ class DynamoAccountRepository:
         profile = next((item for item in response.get("Items", []) if item.get("SK") == "PROFILE"), None)
         if not profile:
             raise NotFoundError("Account was not found.")
-        verification_key = None
-        if profile.get("two_step") and (require_verification or verification_token):
-            verification_key = self.validated_security_verification(
-                user_id,
-                "delete_account",
-                verification_token or "",
-            )
-            try:
-                self.table.delete_item(
-                    Key=verification_key,
-                    ConditionExpression="user_id = :user_id AND #action = :action AND expires_at > :now",
-                    ExpressionAttributeNames={"#action": "action"},
-                    ExpressionAttributeValues={
-                        ":user_id": user_id,
-                        ":action": "delete_account",
-                        ":now": int(time.time()),
-                    },
-                )
-            except self.table.meta.client.exceptions.ConditionalCheckFailedException as error:
-                raise OtpError("Account deletion verification expired. Request a new code.") from error
+        self._consume_delete_verification(
+            profile,
+            user_id,
+            verification_token=verification_token,
+            require_verification=require_verification,
+        )
         lookup_keys = []
         for kind, field in self.LOOKUP_FIELDS.items():
             value = profile.get(field)

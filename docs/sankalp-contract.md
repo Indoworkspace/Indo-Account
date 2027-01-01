@@ -60,7 +60,8 @@ Fields Sankalp may write: `status`, `plan`, `planRenewalAt`, `planEndsAt`, `stor
 
 ## When a person deletes their Indo Account
 
-We call each app's delete hook once, right after the account is gone:
+The account is marked `pending` first and its data is kept; it is erased only after every app
+has said its copy is gone. We call each app's delete hook:
 
 ```
 POST {SANKALP_BACKEND_URL}/api/v1/internal/account-deleted
@@ -68,8 +69,13 @@ headers: Content-Type: application/json, X-API-Key: <the shared secret>
 body:    {"eyemail_id": "asha@eyemail.in"}
 ```
 
+- 2xx (or 404 when there is nothing left) means Sankalp is done - answer only after the data is
+  really gone.
+- the same call may arrive again: answer the same way (idempotent).
+- if the call fails we ask again after 1, 5, 15 and 30 minutes, then hourly, until you answer.
+
 `SANKALP_BACKEND_URL` is the stack parameter `SankalpBackendUrl`. Until it is set the call is
-skipped and logged; a 404 counts as done. Say if you need `X-Internal-Key` on this one instead.
+skipped and logged. Say if you need `X-Internal-Key` on this one instead.
 
 ## Still to confirm
 

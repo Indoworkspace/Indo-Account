@@ -12,6 +12,7 @@ import base64
 import hashlib
 import json
 import os
+import time
 import sys
 
 os.environ.setdefault("AWS_DEFAULT_REGION", "ap-southeast-2")
@@ -954,6 +955,9 @@ def main() -> int:
         from app.app_hooks import APP_DELETE_HOOKS
         check("every app with data of its own is on the list",
               {"EYEMAIL", "SANKALPA"} <= set(APP_DELETE_HOOKS))
+        check("the hook comes from the app's own rules file",
+              APP_DELETE_HOOKS["SANKALPA"]["path"] == "/api/v1/internal/account-deleted"
+              and APP_DELETE_HOOKS["EYEMAIL"]["path"] == "/api/internal/account-deleted")
     finally:
         api.app_hooks.account_deleted = original
 
@@ -987,6 +991,22 @@ def main() -> int:
         said = str(error)
     check("the message names the mobile number", "mobile number" in said, said)
 
+    print("a sign-up while the old account is being deleted")
+    repo.table.put_item(Item={**repo._profile_key("going@eyemail.in"), "entity_type": "USER_PROFILE",
+                              "user_id": "going@eyemail.in", "eyemail_id": "going@eyemail.in",
+                              "deletion": {"state": "pending", "apps": ["SANKALPA"], "attempts": 1,
+                                           "next_try_at": 0}})
+    repo.table.put_item(Item={**repo._lookup_key("EYEMAIL", "going@eyemail.in"),
+                              "entity_type": "IDENTITY_LOOKUP", "user_id": "going@eyemail.in"})
+    try:
+        repo.create_account({"handle": "going", "full_name": "G", "secondary_email": "g@example.com",
+                             "phone": "9000000002", "password": "Secret123!", "dob": "2000-01-01",
+                             "gender": "Male", "language": "en"}, require_email_verification=False)
+        said_going = ""
+    except Exception as error:
+        said_going = str(error)
+    check("it says the account is being deleted", "being deleted" in said_going, said_going)
+
     print("the panel keeps what the app wrote")
     repo.table.put_item(Item={**repo._profile_key("keep@eyemail.in"), "entity_type": "USER_PROFILE",
                               "user_id": "keep@eyemail.in", "eyemail_id": "keep@eyemail.in"})
@@ -1016,6 +1036,53 @@ def main() -> int:
           client.get("/api/v1/me/apps/SANKALPA", headers={"Authorization": f"Bearer {app_token}"}).status_code == 200)
     check("and not another app's",
           client.get("/api/v1/me/apps/EYEMAIL", headers={"Authorization": f"Bearer {app_token}"}).status_code == 403)
+
+    print("deletion waits for the apps")
+    import app.main as api_main
+    wait_id = "wait@eyemail.in"
+    repo.table.put_item(Item={**repo._profile_key(wait_id), "entity_type": "USER_PROFILE",
+                              "user_id": wait_id, "eyemail_id": wait_id, "two_step": False})
+    repo.table.put_item(Item={**repo._lookup_key("EYEMAIL", wait_id), "entity_type": "IDENTITY_LOOKUP",
+                              "user_id": wait_id})
+    wait_token = repo.create_bearer_session(wait_id, "Web")
+    original_hook = api_main.app_hooks.account_deleted
+    api_main.app_hooks.account_deleted = lambda address, app="EYEMAIL": app == "EYEMAIL"
+    waiting = client.request("DELETE", "/api/v1/me", headers={"Authorization": f"Bearer {wait_token}"}, json={})
+    api_main.app_hooks.account_deleted = original_hook
+    check("delete answers 204", waiting.status_code == 204, str(waiting.status_code))
+    pending_now = repo.deletion_pending(wait_id) or {}
+    check("the account waits for the app that failed", pending_now.get("apps") == ["SANKALPA"], str(pending_now))
+    check("its data is still there",
+          any(key[0] == f"USER#{wait_id}" and key[1] == "PROFILE" for key in repo.table.items))
+    check("its session is already gone",
+          client.get("/api/v1/me", headers={"Authorization": f"Bearer {wait_token}"}).status_code == 401)
+    repo.set_deletion_pending_apps(wait_id, [], attempts=2, next_try_at=0)
+    repo.finish_account_deletion(wait_id)
+    check("once every app is done the account is erased",
+          not [key for key in repo.table.items if key[0] == f"USER#{wait_id}"])
+
+    print("the retry job asks again")
+    retry_id = "retry@eyemail.in"
+    repo.table.put_item(Item={**repo._profile_key(retry_id), "entity_type": "USER_PROFILE",
+                              "user_id": retry_id, "eyemail_id": retry_id, "two_step": False})
+    repo.table.put_item(Item={**repo._lookup_key("EYEMAIL", retry_id), "entity_type": "IDENTITY_LOOKUP",
+                              "user_id": retry_id})
+    repo.begin_account_deletion(retry_id, apps=["EYEMAIL", "SANKALPA"])
+    repo.set_deletion_pending_apps(retry_id, ["SANKALPA"], attempts=1, next_try_at=0)
+    original_hook = api_main.app_hooks.account_deleted
+    api_main.app_hooks.account_deleted = lambda address, app="EYEMAIL": False
+    still = api_main.run_deletion_retries()
+    api_main.app_hooks.account_deleted = original_hook
+    after_retry = repo.deletion_pending(retry_id) or {}
+    check("a silent app is asked again later", after_retry.get("attempts") == 2, str(after_retry))
+    check("the next try is pushed out", int(after_retry.get("next_try_at", 0)) > 0)
+    check("it is not due again yet", repo.due_deletions(int(time.time())) == [])
+    api_main.app_hooks.account_deleted = lambda address, app="EYEMAIL": True
+    repo.set_deletion_pending_apps(retry_id, ["SANKALPA"], attempts=2, next_try_at=0)
+    done = api_main.run_deletion_retries()
+    api_main.app_hooks.account_deleted = original_hook
+    check("when the app finally confirms the account goes", done.get("finished") == 1, str(done))
+    check("nothing is left behind", not [key for key in repo.table.items if key[0] == f"USER#{retry_id}"])
 
     print("cascade")
     repo.delete_account(user_id)

@@ -154,6 +154,13 @@ Resources:
                 - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PersonalTableName}/index/*
                 - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BusinessTableName}
                 - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BusinessTableName}/index/*
+      Events:
+        DeletionRetry:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Description: Ask the apps again for accounts whose deletion is still waiting
+            Input: '{"source":"aws.events","detail-type":"deletion-retry"}'
       FunctionUrlConfig:
         AuthType: NONE
         Cors:

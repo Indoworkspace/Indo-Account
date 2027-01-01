@@ -39,5 +39,5 @@ lands back with `?code=...`; the server swaps it at `POST /api/v1/internal/token
 ## Still to confirm with the OnDrive side
 
 1. The exact return URLs (today only `https://ondrive.indoworkspace.in/` is whitelisted).
-2. Where Indo Account calls OnDrive when an account is deleted (`APP_DELETE_HOOKS`).
+2. Where Indo Account calls OnDrive when an account is deleted (its `DELETE_HOOK` in the app's policy file).
 3. Which of the section fields OnDrive will actually write.
