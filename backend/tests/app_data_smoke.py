@@ -1084,6 +1084,22 @@ def main() -> int:
     check("when the app finally confirms the account goes", done.get("finished") == 1, str(done))
     check("nothing is left behind", not [key for key in repo.table.items if key[0] == f"USER#{retry_id}"])
 
+    print("an app token dies when the deletion begins")
+    gone_id = "gone@eyemail.in"
+    repo.table.put_item(Item={**repo._profile_key(gone_id), "entity_type": "USER_PROFILE",
+                              "user_id": gone_id, "eyemail_id": gone_id, "two_step": False})
+    app_issued = repo.issue_oauth_token(user_id=gone_id, client_id="SANKALPA", scope=["profile"])
+    check("the token works before", repo.oauth_access(app_issued["access_token"]) is not None)
+    repo.begin_account_deletion(gone_id, apps=["EYEMAIL"])
+    try:
+        repo.oauth_access(app_issued["access_token"])
+        still_ok = True
+    except Exception:
+        still_ok = False
+    check("and is refused once deletion begins", not still_ok)
+    check("the profile is still there", any(key[1] == "PROFILE" for key in repo.table.items
+                                            if key[0] == f"USER#{gone_id}"))
+
     print("a bad app host does not break the delete")
     from app.app_hooks import AppHookSender
     bad = AppHookSender("https://eyemailmcp.indoworkspace.in", secret="k" * 32,

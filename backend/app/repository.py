@@ -2070,6 +2070,7 @@ class DynamoAccountRepository:
         }
         self.table.put_item(Item=item)
         self.revoke_all_sessions(user_id)
+        self.revoke_oauth_tokens(user_id)
         return item[self.DELETION_FIELD]
 
     DELETION_QUEUE_PK = "DELETION_QUEUE"
@@ -2125,6 +2126,7 @@ class DynamoAccountRepository:
     def finish_account_deletion(self, user_id: str) -> None:
         """Erase the account itself, once every app has said its data is gone."""
         self.drop_deletion_queue(user_id)
+        self.revoke_oauth_tokens(user_id)
         self.delete_account(user_id, verification_token=None, require_verification=False)
 
     def delete_account(
@@ -2782,12 +2784,41 @@ class DynamoAccountRepository:
                 "ttl": now + refresh_days * 86_400,
             }
         )
+        # A pointer in the person's own partition, so the tokens can be found and revoked when
+        # the account is deleted (the tokens themselves sit under their digest, not under the id).
+        for kind, digest in (("ACCESS", token_digest(access)), ("REFRESH", token_digest(refresh))):
+            self.table.put_item(
+                Item={
+                    "PK": f"USER#{user_id}",
+                    "SK": f"OAUTH#{kind}#{digest}",
+                    "entity_type": "OAUTH_POINTER",
+                    "digest": digest,
+                    "created_at": utc_now(),
+                }
+            )
         return {
             "access_token": access,
             "refresh_token": refresh,
             "expires_in": access_seconds,
             "scope": " ".join(scope),
         }
+
+    def revoke_oauth_tokens(self, user_id: str) -> int:
+        """Drop every app token this person holds: the app must not keep reading a gone account."""
+        response = self.table.query(
+            KeyConditionExpression="PK = :pk AND begins_with(SK, :prefix)",
+            ExpressionAttributeValues={":pk": f"USER#{user_id}", ":prefix": "OAUTH#"},
+            ConsistentRead=True,
+        )
+        removed = 0
+        for item in response.get("Items", []):
+            sort_key = str(item.get("SK", ""))
+            digest = str(item.get("digest") or sort_key.rsplit("#", 1)[-1])
+            kind = "OAUTHREFRESH" if "#REFRESH#" in sort_key else "OAUTHTOKEN"
+            self.table.delete_item(Key={"PK": f"{kind}#{digest}", "SK": "TOKEN"})
+            self.table.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
+            removed += 1
+        return removed
 
     def oauth_access(self, token: str) -> dict[str, Any]:
         item = self.table.get_item(
