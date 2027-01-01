@@ -1084,6 +1084,16 @@ def main() -> int:
     check("when the app finally confirms the account goes", done.get("finished") == 1, str(done))
     check("nothing is left behind", not [key for key in repo.table.items if key[0] == f"USER#{retry_id}"])
 
+    print("a deletion that dies half way is still finished by the timer")
+    half_id = "half@eyemail.in"
+    repo.table.put_item(Item={**repo._profile_key(half_id), "entity_type": "USER_PROFILE",
+                              "user_id": half_id, "eyemail_id": half_id, "two_step": False})
+    repo.begin_account_deletion(half_id, apps=["EYEMAIL", "SANKALPA"])
+    check("the queue entry is there from the start",
+          any(key == ("DELETION_QUEUE", half_id) for key in repo.table.items))
+    check("and it is due at once", any(entry.get("SK") == half_id
+                                       for entry in repo.due_deletions(int(time.time()))))
+
     print("an app token dies when the deletion begins")
     gone_id = "gone@eyemail.in"
     repo.table.put_item(Item={**repo._profile_key(gone_id), "entity_type": "USER_PROFILE",

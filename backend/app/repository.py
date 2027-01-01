@@ -2069,6 +2069,19 @@ class DynamoAccountRepository:
             "next_try_at": 0,
         }
         self.table.put_item(Item=item)
+        # The queue entry goes in at once: if this request dies before the apps are asked, the
+        # retry job still finds the account and finishes the deletion.
+        self.table.put_item(
+            Item={
+                "PK": self.DELETION_QUEUE_PK,
+                "SK": user_id,
+                "entity_type": "DELETION_QUEUE",
+                "apps": item[self.DELETION_FIELD]["apps"],
+                "attempts": 0,
+                "next_try_at": 0,
+                "updated_at": utc_now(),
+            }
+        )
         self.revoke_all_sessions(user_id)
         self.revoke_oauth_tokens(user_id)
         return item[self.DELETION_FIELD]
