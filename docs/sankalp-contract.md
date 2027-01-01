@@ -44,7 +44,7 @@ Only this, and nothing else:
 ```
 GET /api/v1/internal/profile/{address}
 headers: X-Internal-Key, X-Account-Kind: personal
--> {"user_id", "eyemail_id", "secondary_email", "created_at", "full_name", "phone", "kind"}
+-> {"user_id", "eyemail_id", "secondary_email", "created_at", "full_name", "kind"}
 ```
 
 ## Its own section (plan, preferences, connector)

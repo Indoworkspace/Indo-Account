@@ -2862,7 +2862,6 @@ class DynamoAccountRepository:
             "secondary_email": profile.get("secondary_email"),
             "created_at": profile.get("created_at"),
             "full_name": profile.get("full_name"),
-            "phone": profile.get("phone"),
         }
 
     def get_app_box(self, user_id: str, app: str) -> dict[str, Any]:
