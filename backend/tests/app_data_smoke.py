@@ -1084,6 +1084,21 @@ def main() -> int:
     check("when the app finally confirms the account goes", done.get("finished") == 1, str(done))
     check("nothing is left behind", not [key for key in repo.table.items if key[0] == f"USER#{retry_id}"])
 
+    print("a handoff code cannot sign an app in once deletion began")
+    late_id = "late@eyemail.in"
+    repo.table.put_item(Item={**repo._profile_key(late_id), "entity_type": "USER_PROFILE",
+                              "user_id": late_id, "eyemail_id": late_id, "two_step": False})
+    repo.table.put_item(Item={**repo._lookup_key("EYEMAIL", late_id), "entity_type": "IDENTITY_LOOKUP",
+                              "user_id": late_id})
+    late_code = repo.issue_handoff_code(late_id, "SANKALPA", late_id)
+    repo.begin_account_deletion(late_id, apps=["EYEMAIL"])
+    try:
+        repo.consume_handoff_code(late_code, "SANKALPA")
+        late_ok = True
+    except Exception:
+        late_ok = False
+    check("the code is refused", not late_ok)
+
     print("a deletion that dies half way is still finished by the timer")
     half_id = "half@eyemail.in"
     repo.table.put_item(Item={**repo._profile_key(half_id), "entity_type": "USER_PROFILE",

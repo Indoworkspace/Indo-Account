@@ -2895,6 +2895,9 @@ class DynamoAccountRepository:
             raise AuthenticationError("This code is no longer valid.")
         if str(item.get("app", "")) != app.upper():
             raise AuthenticationError("This code is no longer valid.")
+        if self.deletion_pending(str(item.get("user_id") or "")):
+            # The account is on its way out: a code minted before that must not sign an app in.
+            raise AuthenticationError("This account is being deleted.")
         # single use: it goes before the token is minted, so a race cannot spend it twice
         try:
             self.table.delete_item(
